@@ -1,0 +1,7 @@
+# built app (./build.sh makes it)
+Shatranj.app/
+# Leela and the Maia networks: engine/get-engines.sh builds and downloads them
+engine/bin/
+engine/models/
+media-src/music/*.ogg
+.DS_Store

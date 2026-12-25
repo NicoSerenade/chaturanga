@@ -1,0 +1,91 @@
+# Shatranj
+
+A quiet chess board for the Mac, sibling of Weiqi (the Go board), with three modes:
+- **Alone** (offline): you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed.
+- **With friends** (online): the app opens a room on this Mac. Each link lets one person in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher. Only teachers have Stockfish; the players get no help at all.
+- **Free board** (offline): an empty board to try things on. You set up any position, move by the rules, and Stockfish gives hints for it.
+
+*Shatranj* is the old name of chess, still used in Persian, Arabic and Hindi; the Spanish *ajedrez* comes from it. (Apple's own chess app is already called "Chess".)
+
+## Open it
+- Applications → **Shatranj**. To keep it in the Dock: right-click its icon while it's open → Options → Keep in Dock.
+- Or press ⌘Space, type "Shatranj", Enter.
+
+## Using it
+- Drag a piece, or click it and then click a square. Dots show where it can go. Your game is saved; it comes back when you reopen the app.
+- **S** (or the small icon top right, or Esc) shows or hides the panel. Hidden, you see only the board.
+- **H** hint: the moves that matter now, each with what your position would be worth after it, in pawns (+1.2), or `#3` for mate in three. The darkest is Stockfish's first choice; moves that give up more than 5% of your winning chances stay hidden (`HINT_RANGE` in `app/app.js`).
+- **U** or ⌘Z undo · **F** or ⌘T turn the board around · **T** who holds each square · ⇧⌘D offer a draw · ⌘N new game.
+- The opponent's level changes at once, even mid-game. Colour and odds apply when you start a new game. With odds, White starts without a pawn, a knight, a rook or the queen.
+- The computer accepts a draw only after move 15, when its position isn't better.
+- **M** mutes or brings back the music and the bamboo grove · **N** next guqin piece. Volumes are in the panel's Sound section.
+- A dashed vermilion line and ring appear only after a real mistake (10% or more of your winning chances), on the move that was better.
+- "Who holds each square" counts attackers by the rules, without an engine. Pieces under attack that nobody protects look faded.
+
+## The opponents
+- **Newcomer to 1900: Maia**, neural networks from the University of Toronto trained on millions of Lichess games to play like people of each rating, with their typical mistakes. The numbers are Lichess ratings. "Newcomer" and "Beginner" are the 1100 network, choosing more loosely.
+- **2300 and 2700: Stockfish** holding back. These numbers are on the scale of chess engines, so the step up from 1900 is approximate.
+- **Stockfish** at full strength, the strongest chess engine there is.
+- Hints, "Who's ahead" and the feedback always come from Stockfish at full strength, whatever the opponent. Its "pawns" measure winning chances, so losing a bishop early can cost more than 3.
+
+## Free board
+1. Panel → **Free board**. Your other game waits, saved, and continues when you go back to **Alone**.
+2. **Set up**: choose a piece and click an empty square to place it; click a piece to take it off; drag to carry one anywhere, or out of the board.
+3. **Move** (**A**): pieces move by the rules, either colour.
+4. **Goes next**: White (**W**) or Black (**B**). Hints are for that side. They need both kings and a possible position; if something is wrong, the line under the board says what.
+5. **Set out** puts every piece on its starting square. **U** undoes any step, even **Clear**. The board is still there after quitting the app.
+
+## Alone, with teachers watching
+1. While you play the computer: panel → **Teacher** → **Invite a teacher**. After 10 to 30 seconds, **Copy a link** and send it. Each click makes a new link, for one more teacher. Your game goes on as it was.
+2. Teachers open it in a browser, see every move, undo and new game, and show ideas on your board: a moved piece (translucent, with an arrow) or a ring around a square, in vermilion. They vanish when a real move is played.
+3. Teachers see Stockfish's feedback on your moves and can ask for hints; those hints don't show on your board.
+4. **Stop sharing**, opening a room with friends, or quitting the app ends the links. The game stays on your Mac.
+
+## With friends
+1. Panel → **With friends**. Choose odds and clock, then **Open the room**.
+2. After 10 to 30 seconds, **Copy a link** and send it. Click again for each person: every click makes a new link, and each link lets one person in, once. Up to seven people, you included: two players and five teachers.
+3. Inside, everyone sets **I am**: White, Black or Teacher, and a name if they like. A seat is free when nobody has it or its player has left. Roles can change at any time, even in the middle of a game: the game and its clock wait until both seats are taken again.
+4. A person can reload, or open their link again in the same browser, and keeps their place.
+5. Clocks: increment, delay, classical (more time after a number of moves), sudden death, or none. The clock starts with the first move. If your time runs out but the other side can't give mate any more, it's a draw.
+6. **Only teachers have Stockfish**: who's ahead, feedback, best moves and hints. None of it is sent to the players' browsers. If you host and play, your own board doesn't show it either.
+7. Undo and draw ask the other player.
+8. The host starts the next game, with the same people: **Play again, colours swapped** when a game ends, or **Next game** in the panel, with other odds or another clock.
+9. **Close the room** (or quit the app) and the links stop working for good.
+
+How it works: a small server (`server/server.mjs`, Node) listens only on this Mac (127.0.0.1). A Cloudflare quick tunnel (`cloudflared`, no account) gives it a random temporary https address. Only the board is reachable through it, never your files; the address dies when the room closes.
+
+## What's in this folder
+- `app/`: the board itself (HTML, CSS, JavaScript). `rules.js` has the rules, `pieces.js` draws the pieces, `view.js` the board, `app.js` runs the game, `engine.js` talks to the engines.
+- `app/study.js`: the free board; `app/online.js`: the "With friends" mode; `app/sound.js`: pieces, music and ambience; `app/music/`: 10 guqin pieces; `app/sounds/`: clicks and the bamboo grove.
+- `server/server.mjs`: the room server (rules, people and roles, single-use links, clocks).
+- `test/`: tests of the rules, the engines' answers and the room.
+- `mac/`: the Mac window (`main.swift`) and the icon (`icon.png`, drawn by `icon.html` with `draw-icon.sh`).
+- `engine/get-engines.sh`: builds Leela (`lc0`, which runs Maia) and downloads the nine Maia networks. Both stay out of git and travel inside the app.
+- `media-src/`: where the original music came from.
+- `STYLE.md`: the look and sound; `CLAUDE.md`: rules for Claude when working here.
+- `build.sh`: builds `Shatranj.app`.
+
+The folder works from anywhere. It is its own private GitHub repository (`NicoSerenade/shatranj`), separate from Weiqi.
+
+## After changing something
+```
+node --test test/*.test.mjs
+./build.sh --install
+```
+This builds `Shatranj.app` and replaces the one in Applications (quit Shatranj first, or the script closes it).
+
+## On a new Mac
+1. `gh repo clone NicoSerenade/shatranj`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for "With friends".
+2. Xcode or its command line tools (`xcode-select --install`).
+3. `engine/get-engines.sh` (about a minute), then `./build.sh --install`.
+
+## Notes
+- Speed: Stockfish thinks 0.7 seconds after each move and 2.5 for a hint. Change `THINK` in `app/app.js` if you want it faster or deeper.
+- If Stockfish stops, the status line says so; press R to start it again. If Maia can't start, Stockfish plays its levels at reduced strength (never below 1320).
+
+## Credits
+- Guqin recordings: Charlie Huang, via Wikimedia Commons (CC BY 2.5 / CC BY-SA 2.5 / 3.0). Shown in the app's panel; keep the attribution if the app is ever shared.
+- Piece clicks: "Yunzi go stone on shin-kaya board" by billhails2, Freesound 588317 (CC0).
+- Bamboo grove: "Birds, wind through bamboo and a little waterstream" by tomasloos, Freesound 843520 (CC0).
+- Stockfish, by the Stockfish developers (GPL-3.0). Leela Chess Zero, by the LCZero authors (GPL-3.0). Maia, by the Computational Social Science Lab, University of Toronto (GPL-3.0).
+- The pieces and the icon were drawn for this app.

@@ -1,0 +1,20 @@
+# Shatranj
+
+Nicolás's private chess app for his Mac, sibling of Weiqi (his Go app, in `../weiqi`), with the same look and structure but its own repo. It is a WKWebView app, built with `./build.sh` (`--install` copies it to /Applications). It plays Maia (human-like) and Stockfish offline, it has a free board for trying things out, and it has a "with friends" mode that serves the board through a temporary Cloudflare quick tunnel. `README.md` explains how to use it and how it is built. `STYLE.md` describes the look and the sound: follow it for every visual or sound change.
+
+## Rules
+- **Private.** The GitHub repo is private. Never publish the app, the board or any of its files on a website.
+- **Never touch the saved game while testing.** The real game lives in the app's WebKit localStorage (key `shatranj.game`, bundle id `com.nicoserenade.shatranj`). The free board is saved next to it, in `shatranj.study`; the two must never mix.
+  - Test only with `--snapshot`, which uses non-persistent storage and makes no sound (`--js` runs a script, `--log` writes a file).
+  - Or use a separate browser profile.
+  - Never run test moves in the installed app.
+- **Bundle id.** Keep `com.nicoserenade.shatranj`. Changing it would lose the saved game and settings.
+- **In a room, only teachers have the engine.** Players, and anyone still choosing, get nothing from Stockfish: the server never sends it to them. `test/room.test.mjs` checks this; keep it passing.
+- **Hints always use Stockfish at full strength,** whatever level the opponent is set to.
+- **Leela writes castling as king takes rook** (`e1h1`); `readHabits` in `app/engine.js` translates it.
+- **The engines are not in git.** `engine/get-engines.sh` builds and downloads them; Stockfish comes from Homebrew.
+- **Run the tests** after touching the rules, the engines or the server: `node --test test/*.test.mjs`.
+- **No choosing for him.** Find, download and set up media yourself, and don't ask him to choose between sounds. Skip anything that needs him to do something by hand.
+- **Keep the credits.** The guqin recordings (Charlie Huang, CC BY / BY-SA) must stay credited in the app's panel and in `README.md`. The clicks and the bamboo grove are CC0. Stockfish, Leela and Maia are GPL-3.0.
+- **Commits.** Technical fixes can be made, committed and pushed without asking. Ask before changing the look or the feel.
+- **Language.** Reply in Spanish, using "tú", when he writes in Spanish.

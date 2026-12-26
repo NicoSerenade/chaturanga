@@ -1,12 +1,26 @@
 # Chaturanga
 
-A quiet chess board for the Mac, with the look and the music of ancient India, where chess was born. It is the sibling of Weiqi (the Go board, from ancient China) and has two modes:
+A quiet chess board for the Mac, with the look and the music of ancient India, where chess was born. It is the sibling of [Weiqi](https://github.com/NicoSerenade/weiqi) (the Go board, from ancient China) and has two modes:
 - **Game**: you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed. **Invite** opens that same game to other people, or to your own iPad: each link lets one person in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher, and the computer can keep a seat or give it up.
 - **Free board** (offline): an empty board to try things on. You set up any position, move by the rules, and Stockfish gives hints for it.
 
 *Chaturanga* (चतुरङ्ग, "four limbs") is the first known name of chess, from India around the 6th century. The four limbs are those of an army: foot soldiers, horses, elephants and chariots. The name, the look and the music honour that first home; **the rules are today's**, the ones that took shape in Valencia around 1475. Panel → **The story of the game** tells it all.
 
 For a few days in December 2026 the app was also called Shatranj and Axedrez.
+
+![Chaturanga](docs/screenshot.jpg)
+
+## Install
+You need a Mac with macOS 13 or later and [Homebrew](https://brew.sh). Only tried on Apple silicon. There is no ready-made download: your Mac builds the app, which takes a few minutes the first time.
+```
+xcode-select --install            # Apple's tools; skip it if you have them
+brew install stockfish node cloudflared
+git clone https://github.com/NicoSerenade/chaturanga.git
+cd chaturanga
+engine/get-engines.sh           # builds Leela and downloads the Maia networks
+./build.sh --install
+```
+The last line puts **Chaturanga** in your Applications. `node` and `cloudflared` are only needed to invite other people.
 
 ## The pieces
 They move as in any chess set; only their shape is older. They follow the *Chatrang-namak*, the Persian tale of how the game arrived from India, shaped like a battle.
@@ -74,7 +88,7 @@ How it works: a small server (`server/server.mjs`, Node) listens only on this Ma
 - `STYLE.md`: the look and sound; `CLAUDE.md`: rules for Claude when working here.
 - `build.sh`: builds `Chaturanga.app`.
 
-The folder works from anywhere. It is its own private GitHub repository (`NicoSerenade/chaturanga`), separate from Weiqi.
+The folder works from anywhere.
 
 ## After changing something
 ```
@@ -83,19 +97,20 @@ node --test test/*.test.mjs
 ```
 This builds `Chaturanga.app` and replaces the one in Applications (quit Chaturanga first, or the script closes it). The game, the free board and the settings stay: they are kept by the bundle id, `com.nicoserenade.shatranj`, which is still the app's first name on purpose.
 
-## On a new Mac
-1. `gh repo clone NicoSerenade/chaturanga`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for inviting.
-2. Xcode or its command line tools (`xcode-select --install`).
-3. `engine/get-engines.sh` (about a minute), then `./build.sh --install`.
-
 ## Notes
 - The music: no sound survives from the 6th century. The veena is the closest living link: the emperor Samudragupta, two centuries before the first mentions of chess, had himself shown playing an early one on his coins. Today's veena is a later instrument, and these pieces are Carnatic music, the classical tradition of South India.
 - Speed: Stockfish thinks 0.7 seconds after each move and 2.5 for a hint. Change `THINK` in `app/app.js` if you want it faster or deeper.
 - If Stockfish stops, the status line says so; press R to start it again. If Maia can't start, Stockfish plays its levels at reduced strength (never below 1320).
 
 ## Credits
-- Veena: L. Ramakrishnan and Veena Kinhal, via the Internet Archive (public domain / CC0), and M. V. N. Murthy, recorded by Xavier Serra, Freesound 125655 (CC BY 4.0). Shown in the app's panel; keep the attribution if the app is ever shared.
+- Veena: L. Ramakrishnan and Veena Kinhal, via the Internet Archive (public domain / CC0), and M. V. N. Murthy, recorded by Xavier Serra, Freesound 125655 (CC BY 4.0). Shown in the app's panel; each piece and its licence is in [sources.md](media-src/music/sources.md).
 - Forest birds: "kerala-5" by Xavier Serra, Freesound 320511 (CC BY 4.0), over a stream from "OshoNisargaBirdSong" by niyambhushan, Freesound 23537 (CC BY 3.0). Both were edited.
 - Piece clicks: "Yunzi go stone on shin-kaya board" by billhails2, Freesound 588317 (CC0).
 - Stockfish, by the Stockfish developers (GPL-3.0). Leela Chess Zero, by the LCZero authors (GPL-3.0). Maia, by the Computational Social Science Lab, University of Toronto (GPL-3.0).
 - The pieces and the icon were drawn for this app.
+
+## Licence
+The code, the drawings and the icon are free software under the [GNU GPL, version 3](LICENSE): use, study, change and share them, and keep what you share under the same licence. Not covered by it, and under their own licences:
+- **Music and sounds:** public domain, CC0 and CC BY; see [sources.md](media-src/music/sources.md).
+- **Stockfish, Leela and Maia:** not included here; you install them yourself (GPL-3.0).
+- **Fonts:** Lora and Hanken Grotesk, under the [SIL Open Font License](app/fonts/).

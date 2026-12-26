@@ -204,7 +204,6 @@ const Study = (() => {
         open, close, click, move, clear, fresh, undo, setTool, setNext, askable, lookSoon, statusText, renderPanel,
         canGrab: () => true,
         get hand() { return hand(); },
-        get parkedGame() { return parked && parked.game; },
         ghost: () => (hand() ? 0 : pieceFrom(tool())),
         lastMove: () => { const s = game.moves[k() - 1]; return s && s.v ? readMove(s.v) : null; },
         forPiece: i => (hand() ? withTurn(cur(), Math.sign(cur().grid[i])) : null),

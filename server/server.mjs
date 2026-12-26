@@ -2,8 +2,10 @@
 // (127.0.0.1). Friends reach it through a temporary Cloudflare tunnel address.
 // One room at a time, and it stays open from game to game. Each link lets one person in, once; inside, everyone
 // chooses to play White, to play Black, or to be a teacher, and can change at any time.
-// Only teachers get what Stockfish sees: nothing of it is ever sent to a player.
-// The host (the Mac app) can also play the computer alone and let teachers watch (vsAI): the Mac keeps that game and sends it here.
+// The computer can sit in a seat too ('ai'): the host's Mac thinks for it and sends its moves. The room opens on the game
+// the host was playing alone, with the computer in its seat.
+// What Stockfish sees goes to the teachers, and to whoever plays against the computer. Between two people, nothing of it
+// is ever sent to a player.
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -190,68 +192,85 @@ function startGame(board) {
     Object.assign(room, board, { moves: [], positions: [new Position(board.start)], over: null, teach: [], undoAsk: null, drawAsk: null, drawSaid: {},
         clocks: { B: freshClock(board.time), W: freshClock(board.time) } });
     room.analyses.clear();
+    room.rev++; room.number++;
     reclock(true);
 }
 
+// Plays a list of moves from the start, as far as they follow the rules
+function replay(start, list) {
+    const moves = [], positions = [start];
+    for (const x of Array.isArray(list) ? list.slice(0, 2000) : []) {
+        const p = positions[positions.length - 1], r = x && typeof x.v === 'string' ? p.play(x.v) : {};
+        if (!r.pos) break;
+        moves.push({ c: p.toPlay === WHITE ? 'W' : 'B', v: x.v }); positions.push(r.pos);
+    }
+    return { moves, positions };
+}
+
 function createRoom(opts) {
-    const vsAI = opts.vsAI === true, hc = opts.hostColor === 'B' ? 'B' : 'W';
+    const hc = opts.hostColor === 'B' ? 'B' : 'W', o = opts.over, text = (s, n) => (typeof s === 'string' ? s.slice(0, n) : '');
+    let start = startFEN('none');
+    if (typeof opts.start === 'string' && opts.start.length < 100) { const p = new Position(opts.start); if (!p.problem()) start = p.fen(); }
     clearTimeout(flagTimer);
     room = {
-        vsAI, ai: cleanName(opts.ai) || 'Stockfish', seats: vsAI ? { [hc]: 'host', [other(hc)]: 'ai' } : { B: null, W: null },
+        ai: cleanName(opts.ai) || 'Stockfish', seats: { [hc]: 'host', [other(hc)]: 'ai' }, rev: 0, number: 0,
         members: new Map(), guests: 0, invites: new Set(), analyses: new Map(), held: 0, turnStart: null,
     };
-    room.members.set('host', { id: 'host', name: '', teaching: opts.hostColor === 'T', secret: null });
-    if (!vsAI && (opts.hostColor === 'B' || opts.hostColor === 'W')) room.seats[opts.hostColor] = 'host';
-    startGame(newBoard(opts));
+    room.members.set('host', { id: 'host', name: '', teaching: false, secret: null });
+    startGame({ start, time: cleanTime(opts.time) });
+    Object.assign(room, replay(room.positions[0], opts.moves));
+    if (o && typeof o.result === 'string') room.over = { winner: ['W', 'B'].includes(o.winner) ? o.winner : null, result: text(o.result, 80), why: text(o.why, 120) };
+    reclock(true);
     for (const c of [...clients]) if (c.id && c.id !== 'host') { c.ws.send({ t: 'closed' }); c.ws.close(); }
 }
 
 const colorOfMember = id => (room.seats.B === id ? 'B' : room.seats.W === id ? 'W' : null);
+// Who gets Stockfish's help: the teachers, and whoever plays against the computer. Between two people, no player does.
+const helped = id => isTeacher(id) || !!(colorOfMember(id) && colorOfMember('ai'));
 const isTeacher = id => !colorOfMember(id) && !!(room.members.get(id) || {}).teaching;
 const nameOf = id => {
     if (id === 'ai') return room.ai;
     const m = room.members.get(id);
-    return m ? m.name || (id === 'host' ? (room.vsAI ? 'Player' : 'Host') : `Guest ${m.number}`) : '';
+    return m ? m.name || (id === 'host' ? 'Host' : `Guest ${m.number}`) : '';
 };
 
 // Black, White or teacher. A seat is free when nobody has it or its player is not connected.
 function setRole(id, want) {
     const m = room.members.get(id);
-    if (!m || room.vsAI || !['B', 'W', 'T'].includes(want)) return;
+    if (!m || !['B', 'W', 'T'].includes(want)) return;
     const had = colorOfMember(id);
     if (want === had || (want === 'T' && isTeacher(id))) return;
-    if (want !== 'T' && room.seats[want] && ONLINE(room.seats[want])) return;
+    const there = want === 'T' ? null : room.seats[want];
+    if (there && there !== 'ai' && ONLINE(there)) return;
     if (had) room.seats[had] = null;
     if (want === 'T') m.teaching = true;
     else {
-        const was = room.members.get(room.seats[want]);
+        const was = room.members.get(there);
         if (was) was.teaching = false; // they choose again when they come back
+        if (there === 'ai' && had) room.seats[had] = 'ai'; // changing sides with the computer
         room.seats[want] = id; m.teaching = false;
     }
+    seatsChanged();
+}
+
+// The host seats the computer at a free colour, or takes it away (want: null)
+function seatComputer(want) {
+    const had = colorOfMember('ai');
+    if (want === had || (want && room.seats[want] && ONLINE(room.seats[want]))) return;
+    if (had) room.seats[had] = null;
+    if (want) {
+        const was = room.members.get(room.seats[want]);
+        if (was) was.teaching = false;
+        room.seats[want] = 'ai';
+    }
+    seatsChanged();
+}
+
+function seatsChanged() {
     room.undoAsk = null; room.drawAsk = null;
     reclock();
     broadcast();
-    for (const c of clients) if (c.id === id) sendLooks(c); // a new teacher gets what Stockfish has seen
-}
-
-// The host's game against the computer, as it is now: after a move, an undo, a new game or the end
-function syncRoom(m) {
-    let start = room.start;
-    if (typeof m.start === 'string' && m.start.length < 100) { const p = new Position(m.start); if (!p.problem()) start = p.fen(); }
-    const sameStart = start === room.start, moves = [], positions = [new Position(start)];
-    for (const x of Array.isArray(m.moves) ? m.moves.slice(0, 2000) : []) {
-        const p = positions[positions.length - 1], r = x && typeof x.v === 'string' ? p.play(x.v) : {};
-        if (!r.pos) break;
-        moves.push({ c: p.toPlay === WHITE ? 'W' : 'B', v: x.v }); positions.push(r.pos);
-    }
-    let common = 0;
-    if (sameStart) while (common < moves.length && common < room.moves.length && moves[common].v === room.moves[common].v) common++;
-    if (!sameStart || common < moves.length || common < room.moves.length) room.teach = [];
-    for (const key of [...room.analyses.keys()]) if (!sameStart || key > common) room.analyses.delete(key);
-    const hc = m.hostColor === 'B' ? 'B' : 'W', o = m.over, text = (s, n) => (typeof s === 'string' ? s.slice(0, n) : '');
-    Object.assign(room, { start, moves, positions, ai: cleanName(m.ai) || room.ai, seats: { [hc]: 'host', [other(hc)]: 'ai' },
-        over: o && typeof o.result === 'string' ? { winner: ['W', 'B'].includes(o.winner) ? o.winner : null, result: text(o.result, 80), why: text(o.why, 120) } : null });
-    broadcast();
+    for (const c of clients) if (c.id) sendLooks(c); // who may see Stockfish can be different now
 }
 
 function stateFor(id) {
@@ -259,9 +278,9 @@ function stateFor(id) {
     const role = m => colorOfMember(m) || (isTeacher(m) ? 'T' : null);
     return {
         t: 'state',
-        you: { id, role: role(id), color: colorOfMember(id), teacher: isTeacher(id) },
+        you: { id, role: role(id), color: colorOfMember(id), teacher: isTeacher(id), help: helped(id) },
         game: { start: room.start, moves: room.moves, over: room.over },
-        time: room.time, clocks: room.clocks, started: seated(), vsAI: room.vsAI,
+        time: room.time, clocks: room.clocks, started: seated(), ai: colorOfMember('ai'), rev: room.rev, number: room.number,
         running: running() ? toPlay() : null, turn: toPlay(), elapsed: elapsed(),
         seats: { B: seat('B'), W: seat('W') },
         people: [...room.members.keys()].map(m => ({ id: m, name: nameOf(m), role: role(m), online: ONLINE(m) })),
@@ -269,8 +288,8 @@ function stateFor(id) {
     };
 }
 
-// What Stockfish sees goes only to the teachers (and the host, whose Mac computed it)
-const seesLooks = id => id === 'host' || isTeacher(id);
+// What Stockfish sees goes only to those it helps (and the host, whose Mac computed it)
+const seesLooks = id => id === 'host' || helped(id);
 function sendLooks(cl) {
     if (!seesLooks(cl.id)) return;
     for (const k of [room.moves.length - 2, room.moves.length - 1, room.moves.length]) { const a = room.analyses.get(k); if (a) cl.ws.send(a); }
@@ -304,7 +323,7 @@ function undo(c) { // takes back the asker's last move (and the reply after it, 
     if (!room.moves.length || room.moves[m].c !== c) return;
     room.moves.splice(m); room.positions.splice(m + 1);
     for (const key of [...room.analyses.keys()]) if (key > m) room.analyses.delete(key);
-    room.over = null; room.teach = []; room.undoAsk = null; room.drawAsk = null;
+    room.over = null; room.teach = []; room.undoAsk = null; room.drawAsk = null; room.rev++;
     reclock(true);
     broadcast();
 }
@@ -317,9 +336,17 @@ function handle(cl, m) {
     const id = cl.id, host = id === 'host';
     if (host && m.t === 'create') { createRoom(m); broadcast(); return; }
     if (!room) return;
-    const color = room.vsAI ? null : colorOfMember(id), teacher = isTeacher(id); // against the computer, the Mac plays the moves
+    const color = colorOfMember(id), teacher = isTeacher(id);
     switch (m.t) {
-        case 'sync': if (host && room.vsAI) syncRoom(m); break;
+        case 'ai-seat': if (host) seatComputer(m.role === 'B' || m.role === 'W' ? m.role : null); break;
+        case 'ai-name': if (host && cleanName(m.name) && cleanName(m.name) !== room.ai) { room.ai = cleanName(m.name); broadcast(); } break;
+        case 'ai-move': // the host's Mac answers for the computer; an answer to a board that has changed since doesn't count
+            if (host && room.seats[toPlay()] === 'ai' && m.rev === room.rev && m.k === room.moves.length && typeof m.v === 'string' && m.v.length <= 5) play(toPlay(), m.v);
+            break;
+        case 'ai-draw': // and it says whether the computer takes a draw
+            if (!host || !room.drawAsk || room.over || room.seats[other(room.drawAsk)] !== 'ai' || m.rev !== room.rev || m.k !== room.moves.length) break;
+            if (m.ok === true) finish({ winner: null, result: 'A draw', why: `Agreed: ${room.ai} accepts.` }); else { room.drawAsk = null; broadcast(); }
+            break;
         case 'invite': // a new link for one more person
             if (host) {
                 const t = token();
@@ -333,7 +360,9 @@ function handle(cl, m) {
         case 'move': if (color && typeof m.v === 'string' && m.v.length <= 5) play(color, m.v); break;
         case 'resign': if (color && seated() && !room.over) finish({ winner: other(color), result: `${sideName(other(color))} wins`, why: 'By resignation.' }); break;
         case 'undo-ask':
-            if (color && seated() && !room.over && room.moves.some(x => x.c === color) && !room.undoAsk) { room.undoAsk = color; broadcast(); }
+            if (!color || !seated() || room.over || room.undoAsk || !room.moves.some(x => x.c === color)) break;
+            if (room.seats[other(color)] === 'ai') undo(color); // the computer never minds
+            else { room.undoAsk = color; broadcast(); }
             break;
         case 'undo-answer':
             if (color && room.undoAsk && room.undoAsk !== color) { if (m.ok === true) undo(room.undoAsk); else { room.undoAsk = null; broadcast(); } }
@@ -341,6 +370,7 @@ function handle(cl, m) {
         case 'undo-cancel': if (color && room.undoAsk === color) { room.undoAsk = null; broadcast(); } break;
         case 'draw-ask': // once per move; asking back is accepting
             if (!color || !seated() || room.over || !room.moves.length) break;
+            if (room.seats[other(color)] === 'ai' && toPlay() !== color) break; // the computer is asked on your own turn
             if (room.drawAsk && room.drawAsk !== color) finish({ winner: null, result: 'A draw', why: 'By agreement.' });
             else if (!room.drawAsk && !(room.drawSaid[color] > room.moves.length - 2)) { room.drawAsk = color; room.drawSaid[color] = room.moves.length; broadcast(); }
             break;
@@ -359,16 +389,16 @@ function handle(cl, m) {
             break;
         }
         case 'teach-clear': if (teacher) { room.teach = []; broadcast(); } break;
-        case 'new-game': if (host && !room.vsAI) { startGame(newBoard(m)); broadcast(); } break;
+        case 'new-game': if (host) { startGame(newBoard(m)); broadcast(); } break;
         case 'rematch': // the same game, colours swapped
-            if (host && !room.vsAI && room.over) {
+            if (host && room.over) {
                 room.seats = { B: room.seats.W, W: room.seats.B };
                 startGame({ start: room.start, time: room.time });
                 broadcast();
             }
             break;
-        case 'hint-request': // only teachers ask for hints
-            if (teacher && Number.isInteger(m.k) && m.k === room.moves.length) for (const c of clients) if (c.id === 'host') c.ws.send({ t: 'hint-request', k: m.k });
+        case 'hint-request':
+            if (helped(id) && Number.isInteger(m.k) && m.k === room.moves.length) for (const c of clients) if (c.id === 'host') c.ws.send({ t: 'hint-request', k: m.k });
             break;
         case 'analysis':
             if (host && Number.isInteger(m.k) && m.k >= 0 && m.k <= room.moves.length && m.data && typeof m.data === 'object') {
@@ -395,7 +425,7 @@ function hello(cl, m) {
         room.invites.delete(m.join); // the link works once
         const number = ++room.guests + 1, secret = token();
         id = `guest${number}`;
-        room.members.set(id, { id, number, name: '', teaching: room.vsAI, secret });
+        room.members.set(id, { id, number, name: '', teaching: false, secret });
         cl.ws.send({ t: 'seat', secret });
     } else if (typeof m.seat === 'string') id = [...room.members.values()].reduce((a, x) => (x.secret && same(m.seat, x.secret) ? x.id : a), null);
     if (!id) { deny(typeof m.join === 'string' ? 'used' : 'unknown'); return; }

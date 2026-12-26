@@ -1,8 +1,7 @@
 # Chaturanga
 
-A quiet chess board for the Mac, with the look and the music of ancient India, where chess was born. It is the sibling of Weiqi (the Go board, from ancient China) and has three modes:
-- **Alone** (offline): you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed.
-- **With friends** (online): the app opens a room on this Mac. Each link lets one person in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher. Only teachers have Stockfish; the players get no help at all.
+A quiet chess board for the Mac, with the look and the music of ancient India, where chess was born. It is the sibling of Weiqi (the Go board, from ancient China) and has two modes:
+- **Game**: you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed. **Invite** opens that same game to other people, or to your own iPad: each link lets one person in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher, and the computer can keep a seat or give it up.
 - **Free board** (offline): an empty board to try things on. You set up any position, move by the rules, and Stockfish gives hints for it.
 
 *Chaturanga* (चतुरङ्ग, "four limbs") is the first known name of chess, from India around the 6th century. The four limbs are those of an army: foot soldiers, horses, elephants and chariots. The name, the look and the music honour that first home; **the rules are today's**, the ones that took shape in Valencia around 1475. Panel → **The story of the game** tells it all.
@@ -44,34 +43,29 @@ They move as in any chess set; only their shape is older. They follow the *Chatr
 - Hints, "Who's ahead" and the feedback always come from Stockfish at full strength, whatever the opponent. Its "pawns" measure winning chances, so losing a bishop early can cost more than 3.
 
 ## Free board
-1. Panel → **Free board**. Your other game waits, saved, and continues when you go back to **Alone**.
+1. Panel → **Free board**. Your other game waits, saved, and continues when you go back to **Game**.
 2. **Set up**: choose a piece and click an empty square to place it; click a piece to take it off; drag to carry one anywhere, or out of the board.
 3. **Move** (**A**): pieces move by the rules, either colour.
 4. **Goes next**: White (**W**) or Black (**B**). Hints are for that side. They need both kings and a possible position; if something is wrong, the line under the board says what.
 5. **Set out** puts every piece on its starting square. **U** undoes any step, even **Clear**. The board is still there after quitting the app.
 
-## Alone, with teachers watching
-1. While you play the computer: panel → **Teacher** → **Invite a teacher**. After 10 to 30 seconds, **Copy a link** and send it. Each click makes a new link, for one more teacher. Your game goes on as it was.
-2. Teachers open it in a browser, see every move, undo and new game, and show ideas on your board: a moved piece (translucent, with an arrow) or a ring around a square, in red. They vanish when a real move is played.
-3. Teachers see Stockfish's feedback on your moves and can ask for hints; those hints don't show on your board.
-4. **Stop sharing**, opening a room with friends, or quitting the app ends the links. The game stays on your Mac.
-
-## With friends
-1. Panel → **With friends**. Choose odds and clock, then **Open the room**.
-2. After 10 to 30 seconds, **Copy a link** and send it. Click again for each person: every click makes a new link, and each link lets one person in, once. Up to seven people, you included: two players and five teachers.
-3. Inside, everyone sets **I am**: White, Black or Teacher, and a name if they like. A seat is free when nobody has it or its player has left. Roles can change at any time, even in the middle of a game: the game and its clock wait until both seats are taken again.
-4. A person can reload, or open their link again in the same browser, and keeps their place.
-5. Clocks: increment, delay, classical (more time after a number of moves), sudden death, or none. The clock starts with the first move. If your time runs out but the other side can't give mate any more, it's a draw.
-6. **Only teachers have Stockfish**: who's ahead, feedback, best moves and hints. None of it is sent to the players' browsers. If you host and play, your own board doesn't show it either.
-7. Undo and draw ask the other player.
-8. The host starts the next game, with the same people: **Play again, colours swapped** when a game ends, or **Next game** in the panel, with other odds or another clock.
-9. **Close the room** (or quit the app) and the links stop working for good.
+## Inviting: friends, teachers, or your iPad
+1. In **Game**, press **Invite** (it needs the internet). Your game goes on, with the computer in its seat. After 10 to 30 seconds, **Copy a link** and send it. Click again for each person: every click makes a new link, and each link lets one person in, once. Up to seven people, you included.
+2. Inside, everyone sets **I am**: White, Black, or Teacher, and a name if they like. Roles can change at any time, even in the middle of a game: the game and its clock wait until both seats are taken. A seat is free when nobody has it or its player has left. Choosing the computer's seat takes its place.
+3. The host chooses what the **Computer plays**: White, Black or nothing, and its level.
+4. **To play from the iPad:** set yourself as Teacher on the Mac, open the link on the iPad and choose the free colour. The Mac has to stay on with the lid open; while a room is open it doesn't fall asleep by itself.
+5. **Who gets Stockfish's help** (who's ahead, feedback, best moves and hints): teachers always, and a player who plays against the computer, as when alone. Between two people the players get none of it: it is not even sent to their browsers. If you host and play a friend, your own board doesn't show it either.
+6. Teachers show ideas: a moved piece (translucent, with an arrow) or a ring around a square, in red. They vanish when a real move is played.
+7. Undo and draw ask the other player. The computer always allows an undo, and takes a draw as it does when you play alone.
+8. The host starts the next game, with the same people: **Play again, colours swapped** when a game ends, or **Next game** in the panel, with other odds or another clock. Clocks: increment, delay, classical (more time after a number of moves), sudden death, or none. They start with the first move. If your time runs out but the other side can't give mate any more, it's a draw.
+9. A person can reload, or open their link again in the same browser, and keeps their place.
+10. **Close the room** (or quit the app) and the links stop working for good. The game against the computer stays on your Mac, with every move played in the room. A game between two people is not saved, and never replaces an unfinished one against the computer.
 
 How it works: a small server (`server/server.mjs`, Node) listens only on this Mac (127.0.0.1). A Cloudflare quick tunnel (`cloudflared`, no account) gives it a random temporary https address. Only the board is reachable through it, never your files; the address dies when the room closes.
 
 ## What's in this folder
 - `app/`: the board itself (HTML, CSS, JavaScript). `rules.js` has the rules, `pieces.js` draws the pieces, `view.js` the board, `app.js` runs the game, `engine.js` talks to the engines.
-- `app/about.js`: the story of the game; `app/study.js`: the free board; `app/online.js`: the "With friends" mode; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
+- `app/about.js`: the story of the game; `app/study.js`: the free board; `app/online.js`: the room; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
 - `server/server.mjs`: the room server (rules, people and roles, single-use links, clocks).
 - `test/`: tests of the rules, the engines' answers and the room.
 - `mac/`: the Mac window (`main.swift`) and the icon (`icon.png`, drawn by `icon.html` with `draw-icon.sh`).
@@ -90,7 +84,7 @@ node --test test/*.test.mjs
 This builds `Chaturanga.app` and replaces the one in Applications (quit Chaturanga first, or the script closes it). The game, the free board and the settings stay: they are kept by the bundle id, `com.nicoserenade.shatranj`, which is still the app's first name on purpose.
 
 ## On a new Mac
-1. `gh repo clone NicoSerenade/chaturanga`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for "With friends".
+1. `gh repo clone NicoSerenade/chaturanga`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for inviting.
 2. Xcode or its command line tools (`xcode-select --install`).
 3. `engine/get-engines.sh` (about a minute), then `./build.sh --install`.
 

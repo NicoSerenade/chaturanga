@@ -1,5 +1,5 @@
-// The room server: links, roles, moves, clocks, draws, and above all that no player ever receives anything
-// from Stockfish. Run: node --test test/*.test.mjs
+// The room server: links, roles, moves, clocks, draws, the computer in a seat, and above all that between two people
+// no player ever receives anything from Stockfish. Run: node --test test/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -29,7 +29,7 @@ async function room(t, create = {}) {
     const add = hello => { const x = new Person(port, hello); people.push(x); return x; };
     const host = add({ seat: SECRET });
     await host.until((s, x) => x.last('welcome'), 'welcome');
-    host.send({ t: 'create', hostColor: 'W', odds: 'none', time: { system: 'none' }, ...create });
+    host.send({ t: 'create', hostColor: 'W', ai: 'Maia', moves: [], over: null, time: { system: 'none' }, ...create });
     await host.until(s => s, 'state');
     const invite = async role => {
         const n = host.log.filter(m => m.t === 'invite').length;
@@ -52,7 +52,7 @@ async function play(host, guest, ...moves) {
     }
 }
 
-test('only teachers receive what Stockfish sees', async t => {
+test('between two people, only teachers receive what Stockfish sees', async t => {
     const { host, invite } = await room(t);
     const black = await invite('B'), teacher = await invite('T'), unsure = await invite();
     host.send({ t: 'analysis', k: 0, data: LOOK });
@@ -135,15 +135,55 @@ test('clocks: increment and delay', async t => {
         assert.ok(check(host.state.clocks.B.main), `${system} ${host.state.clocks.B.main}`);
     }
 });
-test('alone with teachers: the room mirrors the game on the Mac', async t => {
-    const { host, invite } = await room(t, { vsAI: true, ai: 'Maia', hostColor: 'W' });
-    const teacher = await invite();
-    assert.equal(teacher.state.you.role, 'T');
-    host.send({ t: 'sync', start: teacher.state.game.start, moves: [{ c: 'W', v: 'e2e4' }, { c: 'B', v: 'c7c5' }], hostColor: 'W', ai: 'Maia', over: null });
-    await teacher.until(s => s.game.moves.length === 2, 'mirrored');
-    assert.equal(teacher.state.seats.B.name, 'Maia');
-    host.send({ t: 'sync', start: 'garbage', moves: [{ c: 'W', v: 'e2e9' }], hostColor: 'W' });
-    await teacher.until(s => s.game.moves.length === 0, 'bad data ignored');
+test('the room opens on the game that was going on, with the computer in its seat', async t => {
+    const { host } = await room(t, { moves: [{ v: 'e2e4' }, { v: 'c7c5' }, { v: 'e4e8' }] });
+    const s = host.state;
+    assert.deepEqual(s.game.moves.map(m => m.v), ['e2e4', 'c7c5']);
+    assert.equal(s.seats.B.name, 'Maia'); assert.equal(s.ai, 'B'); assert.equal(s.you.color, 'W'); assert.equal(s.started, true);
+    const bad = await room(t, { start: 'garbage', moves: 'x', over: { result: 'White wins', winner: 'W', why: 'By resignation.' } });
+    assert.equal(bad.host.state.game.moves.length, 0); assert.equal(bad.host.state.game.over.winner, 'W');
+});
+test('the host watches as a teacher while a guest plays the computer', async t => {
+    const { host, invite } = await room(t);
+    const guest = await invite();
+    const answer = (v, d = 0) => host.send({ t: 'ai-move', k: host.state.game.moves.length, rev: host.state.rev + d, v });
+    host.send({ t: 'analysis', k: 0, data: LOOK }); await sleep(60);
+    assert.equal(guest.last('analysis'), undefined, 'nothing while choosing');
+    guest.send({ t: 'role', role: 'W' }); await sleep(60);
+    assert.equal(guest.state.you.role, null, 'a seat in use is not for the taking');
+    host.send({ t: 'role', role: 'T' });
+    await guest.until(s => !s.started, 'seat free');
+    guest.send({ t: 'role', role: 'W' });
+    await guest.until((s, x) => s.started && s.you.help && x.last('analysis'), 'seated, with help');
+    guest.send({ t: 'move', v: 'e2e4' });
+    await host.until(s => s.game.moves.length === 1, 'move');
+    guest.send({ t: 'ai-move', k: 1, rev: host.state.rev, v: 'e7e5' }); answer('e7e5', -1); await sleep(60);
+    assert.equal(host.state.game.moves.length, 1, 'only the host answers, and only for this board');
+    guest.send({ t: 'draw-ask' }); await sleep(60);
+    assert.equal(host.state.drawAsk, null, 'not on the computer\'s turn');
+    answer('e7e5');
+    await guest.until(s => s.game.moves.length === 2, 'the computer moves');
+    guest.send({ t: 'hint-request', k: 2 });
+    await host.until((s, x) => x.last('hint-request'), 'the player may ask for a hint');
+    guest.send({ t: 'draw-ask' });
+    await host.until(s => s.drawAsk === 'W', 'offer');
+    host.send({ t: 'ai-draw', k: 2, rev: host.state.rev, ok: false });
+    await guest.until(s => !s.drawAsk && !s.game.over, 'declined');
+    guest.send({ t: 'undo-ask' });
+    await host.until(s => s.game.moves.length === 0 && !s.undoAsk, 'taken back at once');
+});
+test('people and the computer change places', async t => {
+    const { host, invite } = await room(t);
+    host.send({ t: 'role', role: 'B' });
+    await host.until(s => s.you.color === 'B' && s.ai === 'W', 'changing sides');
+    const friend = await invite('W');
+    await host.until(s => s.ai === null && s.started && !s.you.help, 'the friend takes its place');
+    host.send({ t: 'ai-seat', role: 'W' }); friend.send({ t: 'ai-seat', role: 'B' }); await sleep(60);
+    assert.equal(host.state.ai, null, 'it cannot push anyone out');
+    friend.ws.close();
+    await host.until(s => !s.seats.W.online, 'left');
+    host.send({ t: 'ai-seat', role: 'W' }); host.send({ t: 'ai-name', name: 'Stockfish' });
+    await host.until(s => s.ai === 'W' && s.seats.W.name === 'Stockfish', 'it takes the empty seat');
 });
 test('only the board is served', async t => {
     const { port } = await room(t);

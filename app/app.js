@@ -28,11 +28,11 @@ const HINT_RANGE = 0.05; // a hint shows every move within this much of the best
 const MAX_HINTS = 4;
 
 const DEFAULTS = {
-    human: 'W', odds: 'none', level: 2, panel: true, tab: 'alone',
+    human: 'W', odds: 'none', level: 2, panel: true, tab: 'game', // tab: 'game' or 'study'
     aids: { score: true, feedback: true, control: false, best: false, coords: true },
     sound: { stones: true, music: true, nature: true, musicVol: 0.45, natureVol: 0.35 },
     study: { tool: 'P' }, // 'hand' to move by the rules, or a piece to set up: 'P' white, 'p' black
-    online: { color: 'W', name: '', odds: 'none', time: { system: 'fischer', main: 10, inc: 5, delay: 5, moves: 40, second: 30 } },
+    online: { name: '', odds: 'none', time: { system: 'fischer', main: 10, inc: 5, delay: 5, moves: 40, second: 30 } },
 };
 
 const $ = id => document.getElementById(id);
@@ -53,6 +53,7 @@ const settings = {
     online: { ...DEFAULTS.online, ...(saved.online || {}), time: { ...DEFAULTS.online.time, ...((saved.online || {}).time || {}) } },
 };
 settings.level = Math.min(LEVELS.length - 1, Math.max(0, settings.level | 0));
+if (settings.tab !== 'study') settings.tab = 'game';
 const saveSettings = () => saveJSON('shatranj.settings', settings);
 
 const eng = new Engine();
@@ -268,15 +269,15 @@ function humanPlay(v) {
 
 function illegal(why) { say(why === 'check' ? (cur().inCheck() ? 'Your king is in check: answer that first.' : 'That would leave your king in check.') : ''); }
 
-// Offering a draw: the opponent takes it when it isn't better, once the game is well under way
+// Offering a draw: the computer takes it when it isn't better, once the game is well under way
+const takesDraw = (a, asker) => k() >= 30 && (asker === 'W' ? 1 - a.win : a.win) <= 0.54;
 function draw() {
     if (mode === 'online') { Online.draw(); return; }
     if (mode === 'study') { Study.fresh(); return; }
     if (!isHumanTurn() || twoPlayers()) return;
     const a = analyses[k()];
     if (!a || a.win == null) { say('One moment: the position is still being read.'); return; }
-    const theirs = game.human === 'W' ? 1 - a.win : a.win;
-    if (k() >= 30 && theirs <= 0.54) finish({ winner: null, result: 'A draw', why: `Agreed: ${foe()} accepts.` });
+    if (takesDraw(a, game.human)) finish({ winner: null, result: 'A draw', why: `Agreed: ${foe()} accepts.` });
     else say(`${foe()} would rather play on.`);
 }
 
@@ -347,13 +348,13 @@ function backToOffline() {
 function turnBoard() { turned = !turned; setupView(); render(); }
 
 // ---------- hints ----------
-// In a room only the teachers have Stockfish. Players, and anyone still choosing, get nothing from it.
-const onlinePlayer = () => mode === 'online' && !Online.teacher;
+// In a room, Stockfish helps the teachers and whoever plays against the computer. Two people, and anyone still choosing, get nothing from it.
+const onlinePlayer = () => mode === 'online' && !Online.help;
 function hintVisible() {
     if (!game || game.over) return false;
     if (mode === 'offline') return isHumanTurn() && !twoPlayers();
     if (mode === 'study') return Study.askable();
-    return Online.started() && Online.teacher;
+    return Online.started() && Online.help && (Online.teacher || Online.myTurn());
 }
 
 function hint() {
@@ -482,8 +483,8 @@ function render() {
     cls.toggle('guest', !eng.native);
     cls.toggle('teacher', mode === 'online' && Online.teacher);
     cls.toggle('online-player', onlinePlayer());
-    cls.toggle('tab-friends', eng.native && mode === 'offline' && settings.tab === 'friends');
-    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (mode === 'online' ? 'friends' : settings.tab)));
+    cls.toggle('with-computer', mode === 'online' && Online.isHost && !!Online.ai);
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === settings.tab));
     renderSoundPanel();
     if (mode === 'online') Online.renderPanel();
     Online.renderForm();
@@ -524,7 +525,7 @@ function render() {
     const status = $('status');
     status.textContent = st;
     status.classList.toggle('loud', loud);
-    $('thinking').classList.toggle('on', botThinking || eng.state === 'loading' || hintPending >= 0);
+    $('thinking').classList.toggle('on', botThinking || eng.state === 'loading' || hintPending >= 0 || (mode === 'online' && Online.computerTurn()));
 
     // panel: now
     const turnChip = c => `<span class="chip ${c === 'B' || c === BLACK ? 'b' : 'w'}"></span>`;
@@ -576,12 +577,10 @@ function render() {
     document.querySelectorAll('#humanSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.human));
     $('odds').value = settings.odds;
     $('oddsNote').textContent = oddsNote(settings.odds);
-
-    if (mode === 'offline') Online.share();
 }
 
 function leadText(a, vc) {
-    const them = mode === 'online' ? 'Your opponent' : foe();
+    const them = mode === 'online' ? Online.aiName || 'Your opponent' : foe();
     if (a.end) return a.mate != null ? 'Checkmate' : 'A draw';
     if (a.mate != null) return `${vc ? (a.mate * colorOf(vc) > 0 ? 'You have' : `${them} has`) : `${a.mate > 0 ? 'White' : 'Black'} has`} mate in ${Math.abs(a.mate)}`;
     if (Math.abs(a.cp) < 0.3) return 'An even game';
@@ -650,7 +649,7 @@ function openTab(tab) {
     render();
 }
 
-$('level').oninput = e => { settings.level = +e.target.value; saveSettings(); render(); };
+$('level').oninput = e => { settings.level = +e.target.value; saveSettings(); render(); if (mode === 'online') Online.levelChanged(); };
 document.querySelectorAll('[data-aid]').forEach(el => el.onchange = () => {
     settings.aids[el.dataset.aid] = el.checked; saveSettings();
     if (el.dataset.aid === 'coords' && game) setupView();
@@ -706,7 +705,7 @@ window.app = {
         else if (name === 'turn') turnBoard();
         else if (name === 'new') {
             if (mode === 'online') return;
-            openTab('alone');
+            openTab('game');
             togglePanel(true);
             const ng = $('newgame'); ng.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             ng.classList.remove('flash'); void ng.offsetWidth; ng.classList.add('flash');

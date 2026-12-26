@@ -1,6 +1,6 @@
 # Chaturanga
 
-Nicolás's private chess app for his Mac, sibling of Weiqi (his Go app, in `../weiqi`), with the same structure and quiet but its own repo, and its own culture: ancient India, where chess was born, as Weiqi has ancient China. Never reuse Weiqi's music or Chinese touches here (the piece clicks are the one exception). It is a WKWebView app, built with `./build.sh` (`--install` copies it to /Applications). It plays Maia (human-like) and Stockfish offline, it has a free board for trying things out, and it has a "with friends" mode that serves the board through a temporary Cloudflare quick tunnel. `README.md` explains how to use it and how it is built. `STYLE.md` describes the look and the sound: follow it for every visual or sound change.
+Nicolás's private chess app for his Mac, sibling of Weiqi (his Go app, in `../weiqi`), with the same structure and quiet but its own repo, and its own culture: ancient India, where chess was born, as Weiqi has ancient China. Never reuse Weiqi's music or Chinese touches here (the piece clicks are the one exception). It is a WKWebView app, built with `./build.sh` (`--install` copies it to /Applications). It plays Maia (human-like) and Stockfish offline, it has a free board for trying things out, and it can invite other people to the game (friends, teachers, or his own iPad), serving the board through a temporary Cloudflare quick tunnel. `README.md` explains how to use it and how it is built. `STYLE.md` describes the look and the sound: follow it for every visual or sound change.
 
 ## Rules
 - **Private.** The GitHub repo is private. Never publish the app, the board or any of its files on a website.
@@ -9,7 +9,7 @@ Nicolás's private chess app for his Mac, sibling of Weiqi (his Go app, in `../w
   - Or use a separate browser profile.
   - Never run test moves in the installed app.
 - **Bundle id.** Keep `com.nicoserenade.shatranj`. It is the app's first name (it was called Shatranj, and for a day Axedrez, in December 2026; the user settled on the Indian name, Chaturanga, to go with the look and the music), and so are the `shatranj.*` keys. Changing either would lose the saved game and settings.
-- **In a room, only teachers have the engine.** Players, and anyone still choosing, get nothing from Stockfish: the server never sends it to them. `test/room.test.mjs` checks this; keep it passing.
+- **Between two people, only teachers have the engine.** The players, and anyone still choosing, get nothing from Stockfish: the server never sends it to them. Someone who plays against the computer does get its help, as when playing alone. `test/room.test.mjs` checks this; keep it passing.
 - **Hints always use Stockfish at full strength,** whatever level the opponent is set to.
 - **Leela writes castling as king takes rook** (`e1h1`); `readHabits` in `app/engine.js` translates it.
 - **The engines are not in git.** `engine/get-engines.sh` builds and downloads them; Stockfish comes from Homebrew.

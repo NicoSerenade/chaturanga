@@ -29,7 +29,7 @@
 html, body { height: 100%; }
 body { margin: 0; overflow: hidden; background: var(--page); color: var(--turmeric); font-family: var(--sans); font-size: 15px; line-height: 1.45;
     -webkit-user-select: none; user-select: none; cursor: default; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
 kbd { font: 600 11px var(--sans); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--soft); }
 
@@ -100,7 +100,7 @@ body.panel-open .thinking { right: calc(var(--panel-w) + 14px); }
 /* ---------- panel: buttons ---------- */
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .actions button { padding: 8px 0; border-radius: 999px; border: 1px solid rgba(235, 186, 108, .38); background: transparent; font-size: 14px; }
-.actions button:hover:not(:disabled) { background: rgba(235, 186, 108, .12); }
+.actions button:hover:not(:disabled, .on) { background: rgba(235, 186, 108, .12); }
 .actions button:disabled { opacity: .3; cursor: default; }
 .actions button.armed { background: var(--saffron); border-color: var(--saffron); color: var(--ivory); }
 .actions button.on { background: var(--turmeric); color: var(--deep); border-color: var(--turmeric); }
@@ -140,6 +140,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .tag-btn { position: relative; justify-self: start; margin: 4px 0 4px; padding: 8px 18px 9px; border: 1.5px solid var(--turmeric); border-radius: 13px 9px 14px 8px / 9px 13px 8px 12px;
     background: var(--page); color: var(--turmeric); font-weight: 600; font-size: 14.5px; box-shadow: 4px 4px 0 var(--rosewood); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
 .tag-btn:hover { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--rosewood); background: var(--turmeric); color: var(--deep); }
+.tag-btn:disabled { opacity: .4; pointer-events: none; }
 .tag-btn.armed { background: var(--saffron); border-color: var(--saffron); color: var(--ivory); }
 
 .keys { margin: auto 0 0; padding-top: 6px; font-size: 12.5px; color: var(--soft); opacity: .8; }
@@ -156,22 +157,21 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 
 @media (max-width: 760px) { :root { --panel-w: 290px; } .stage { padding: 12px 16px; } }
 
-/* ---------- modes: alone, with friends, in a room, the free board ---------- */
-.online-only, .friends-only, .study-only { display: none !important; }
+/* ---------- modes: the game on this Mac, in a room, the free board ---------- */
+.online-only, .study-only { display: none !important; }
 body.study .study-only { display: grid !important; }
-body.study .offline-only { display: none !important; }
+body.study .offline-only, body.study .computer-only { display: none !important; }
 body.online .online-only { display: grid !important; }
-body.tab-friends .friends-only, body.online:not(.guest) #roomForm { display: grid !important; }
 #roleBox[hidden], .row[hidden], .small-btn[hidden] { display: none !important; }
-body.online .offline-only, body.tab-friends .offline-only, body.tab-friends .play-only { display: none !important; }
+body.online .offline-only, body.online:not(.with-computer) .computer-only { display: none !important; }
 body.guest .host-only { display: none !important; }
 body.teacher .no-teacher { display: none !important; }
 body.teacher .actions { grid-template-columns: repeat(2, 1fr); }
-/* In a room the players get no help at all: only the teachers have Stockfish */
+/* Between two people, the players get no help at all: only the teachers have Stockfish */
 body.online-player #hintBtn, body.online-player .aid-help { display: none !important; }
 body.online-player .actions { grid-template-columns: repeat(3, 1fr); }
 
-.tabs { display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; border: 1px solid rgba(235, 186, 108, .35); border-radius: 999px; overflow: hidden; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid rgba(235, 186, 108, .35); border-radius: 999px; overflow: hidden; }
 .tabs button { border: 0; background: transparent; padding: 7px 0; font-size: 14px; }
 .tabs button + button { border-left: 1px solid rgba(235, 186, 108, .2); }
 .tabs button.on { background: var(--turmeric); color: var(--deep); font-weight: 600; }

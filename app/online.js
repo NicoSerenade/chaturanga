@@ -1,8 +1,8 @@
 // Chaturanga online: a room on this Mac (host) that friends join from a link in their browser.
 // Every link lets one person in. Inside, each one chooses White, Black or teacher, and can change without leaving.
-// Or the host plays the computer alone, as always, and teachers watch from a link ("sharing"):
-// the game stays on this Mac, and the room only mirrors it.
-// The host's Stockfish reads every position. Only teachers get to see it: the players have to think.
+// The room opens on the game the host was playing, with the computer in its seat; anyone can take the computer's place,
+// and the host can seat it again. The host's engines play from there. Its Stockfish reads the positions for the teachers
+// and for whoever plays against the computer; between two people, the players have to think.
 'use strict';
 
 const Online = (() => {
@@ -10,14 +10,15 @@ const Online = (() => {
         isHost: false, myColor: null, status: 'off', why: '',
         room: null, receivedAt: 0, url: null, local: null,
         ws: null, retry: null, seat: null, created: false, closing: false, sent: -1, dropped: false, overShown: false,
-        sharing: false, sharedGame: '', sharedLooks: [], hintFor: -1,
+        first: null, mine: false, aiKey: '', aiName: '', drawKey: '', linkWhy: '', hintFor: -1,
     };
 
     const send = obj => { if (O.ws && O.ws.readyState === 1) O.ws.send(JSON.stringify(obj)); };
     const started = () => !!(O.room && O.room.started);
     const teacher = () => !!(O.room && O.room.you.teacher);
+    const help = () => !!(O.room && O.room.you.help); // gets what Stockfish sees
+    const other = c => (c === 'B' ? 'W' : 'B');
     const seatOf = c => O.room && O.room.seats[c];
-    const others = () => (O.room ? O.room.people.filter(p => p.id !== O.room.you.id) : []);
     const nameAt = c => (seatOf(c) ? seatOf(c).name : sideName(c));
 
     // ---------- connection ----------
@@ -49,17 +50,17 @@ const Online = (() => {
         if (!O.isHost) return;
         if (evt.state === 'local') { O.local = evt; connect(`ws://127.0.0.1:${evt.port}/ws`, { seat: evt.secret }); }
         else if (evt.state === 'public') { O.url = evt.url.replace(/\/$/, ''); render(); }
+        else if (evt.state === 'error' && /tunnel|cloudflared/.test(evt.why || '')) { O.url = null; O.linkWhy = evt.why; render(); } // no links, but the game goes on here
         else if (evt.state === 'error') { O.status = 'error'; O.why = evt.why || ''; render(); }
-        else if (evt.state === 'stopped' && (mode === 'online' || O.sharing) && !O.closing) { O.status = 'error'; O.why = 'stopped'; render(); }
+        else if (evt.state === 'stopped' && mode === 'online' && !O.closing) { O.status = 'error'; O.why = 'stopped'; render(); }
     };
 
     function onMsg(m) {
         switch (m.t) {
             case 'welcome':
                 O.status = 'ready';
-                if (O.isHost && !O.created) { const g = Study.parkedGame || game; O.created = true; send(O.sharing ? { t: 'create', vsAI: true, ai: foe(), hostColor: g.human } : { t: 'create', hostColor: settings.online.color, ...boardMessage() }); }
+                if (O.isHost && !O.created) { O.created = true; send({ t: 'create', ...O.first }); }
                 if (settings.online.name) send({ t: 'name', name: settings.online.name });
-                O.sharedGame = ''; O.sharedLooks = []; // send the game again after a lost connection
                 break;
             case 'seat':
                 O.seat = m.secret;
@@ -73,16 +74,15 @@ const Online = (() => {
             case 'closed': O.status = 'closed'; break;
             case 'replaced': O.status = 'replaced'; break;
             case 'invite': eng.post({ type: 'copy', text: `${O.url}/#join=${m.token}` }); return;
-            case 'state': if (O.sharing) { O.room = m; break; } applyState(m); return;
+            case 'state': applyState(m); return;
             case 'analysis': {
-                if (O.sharing) return; // it came from here
                 if (!game || m.k > k()) return;
                 const old = analyses[m.k];
                 if (!old || m.deep || !old.deep) analyses[m.k] = Object.assign(m.data, { deep: !!m.deep });
                 if (m.deep && hintPending === m.k) hintPending = -1;
                 break;
             }
-            case 'hint-request': if (O.sharing) shareHint(m.k); else if (O.isHost) hostHint(m.k); return;
+            case 'hint-request': if (O.isHost) hostHint(m.k); return;
             default: return;
         }
         render();
@@ -92,12 +92,12 @@ const Online = (() => {
         const prev = game && O.room ? game.moves : null, moves = m.game.moves;
         const sameGame = !!(prev && O.room.game.start === m.game.start && prev.every((x, i) => i >= moves.length || x.v === moves[i].v));
         const appended = sameGame && moves.length === prev.length + 1, unchanged = sameGame && moves.length === prev.length;
-        const had = O.room && O.room.you.role;
+        const had = O.room && O.room.you.role, refused = !!(O.room && O.room.ai && m.ai && O.room.drawAsk === m.you.color && m.you.color && !m.drawAsk && !m.game.over && moves.length === O.room.game.moves.length && m.rev === O.room.rev);
+        if (O.isHost && O.room && O.room.number !== m.number) O.mine = !!m.ai && (O.mine || !unfinished(loadJSON('shatranj.game')));
         O.room = m; O.receivedAt = Date.now();
         O.myColor = m.you.color;
         if (had !== m.you.role) { hintAt = -1; hintPending = -1; sel = -1; O.sent = -1; turned = false; $('promo').hidden = true; }
-        if (!m.you.teacher && !O.isHost) analyses = []; // players keep nothing of what Stockfish saw
-        if (O.isHost && m.you.role && settings.online.color !== m.you.role) { settings.online.color = m.you.role; saveSettings(); }
+        if (!m.you.help && !O.isHost) analyses = []; // between two people, players keep nothing of what Stockfish saw
         if (!sameGame) { analyses = []; epoch++; }
         else if (!appended && !unchanged) { analyses = analyses.slice(0, Math.min(analyses.length, moves.length + 1)); epoch++; hintAt = -1; hintPending = -1; }
         game = { start: m.game.start, moves: moves.map(x => ({ c: x.c, v: x.v })), over: m.game.over, human: O.myColor || 'W' };
@@ -110,13 +110,23 @@ const Online = (() => {
         setupView();
         if (m.game.over && !O.overShown) { O.overShown = true; showOver(m.game.over.result, overText(m.game.over)); }
         if (!m.game.over) { O.overShown = false; $('over').hidden = true; }
-        if (O.isHost) hostWork();
-        render();
+        if (O.isHost) { keepGame(); hostWork(); }
+        if (refused) say(`${nameAt(m.ai)} would rather play on.`); else render();
+    }
+
+    // While the computer has a seat, the room's game is also the game saved on this Mac: it goes on after the room closes.
+    // A game between two people is never saved over it (O.mine).
+    const unfinished = g => goodGame(g) && g.moves.length > 0 && !g.over;
+    function keepGame() {
+        const ai = O.room.ai, o = game.over;
+        if (!ai || !O.mine) return;
+        saveJSON('shatranj.game', { start: game.start, human: other(ai), moves: game.moves,
+            over: o ? { winner: o.winner, result: o.result, why: o.why || '', resigned: o.winner === ai && /resignation/.test(o.why || '') } : null });
     }
 
     function overText(over) {
         const me = O.room.you.id, p = over.players || {}; // whoever played it, even if they changed seats since
-        if (!over.winner || O.room.vsAI || (p.B !== me && p.W !== me)) return over.why || '';
+        if (!over.winner || (p.B !== me && p.W !== me)) return over.why || '';
         return `${over.why || ''} ${p[over.winner] === me ? 'You win.' : 'Well played.'}`.trim();
     }
 
@@ -129,18 +139,17 @@ const Online = (() => {
         };
     }
 
+    // Opens the room on the game that is on the board, with the computer in its seat
     function openRoom() {
-        if (!eng.native || mode === 'online') return;
-        if (O.sharing) stopSharing();
-        Object.assign(O, { isHost: true, myColor: null, status: 'starting', why: '', room: null, url: null, local: null, created: false, closing: false, sent: -1, overShown: false });
+        if (!eng.native || mode !== 'offline' || !game) return;
+        const o = game.over;
+        Object.assign(O, { isHost: true, myColor: game.human, status: 'starting', why: '', linkWhy: '', room: null, url: null, local: null, created: false, closing: false, sent: -1, dropped: false,
+            overShown: !!o, mine: true, aiKey: '', drawKey: '', aiName: foe(), looking: '', hintFor: -1,
+            first: { start: game.start, moves: game.moves, hostColor: game.human, ai: foe(), over: o ? { winner: o.winner, result: o.result, why: o.why } : null } });
         mode = 'online';
-        epoch++; hintAt = -1; hintPending = -1; botThinking = false; sel = -1; turned = false; view.anim = [];
-        $('over').hidden = true;
-        const s = settings.online;
-        game = { start: startFEN(s.odds), human: s.color === 'B' ? 'B' : 'W', moves: [], over: null };
-        analyses = [];
-        rebuild();
-        setupView();
+        epoch++; hintAt = -1; hintPending = -1; botThinking = false; sel = -1; view.anim = [];
+        disarm($('resignBtn'));
+        $('over').hidden = true; $('promo').hidden = true;
         eng.post({ type: 'online-start' });
         render();
     }
@@ -150,63 +159,12 @@ const Online = (() => {
         clearTimeout(O.retry);
         if (O.ws) { const ws = O.ws; O.ws = null; try { ws.close(); } catch {} }
         eng.post({ type: 'online-stop' });
-        Object.assign(O, { isHost: false, myColor: null, status: 'off', room: null, url: null, local: null, sharing: false });
+        Object.assign(O, { isHost: false, myColor: null, status: 'off', room: null, url: null, local: null });
     }
 
     function closeRoom() {
         shutRoom();
-        settings.tab = 'friends'; saveSettings();
         backToOffline();
-    }
-
-    // ---------- alone against the computer, with a teacher watching ----------
-    function startSharing() {
-        if (!eng.native || mode !== 'offline' || O.sharing || !game) return;
-        Object.assign(O, { isHost: true, sharing: true, status: 'starting', why: '', room: null, url: null, local: null, created: false, closing: false, sharedGame: '', sharedLooks: [], hintFor: -1 });
-        eng.post({ type: 'online-start' });
-        render();
-    }
-    function stopSharing() { shutRoom(); render(); }
-
-    // Runs after every render: sends whatever changed in the game, and what Stockfish saw
-    function share() {
-        renderTeacherBox();
-        if (!O.sharing || !O.created || !O.ws || O.ws.readyState !== 1 || !game) return;
-        const msg = {
-            t: 'sync', start: game.start, moves: game.moves, hostColor: game.human, ai: foe(),
-            over: game.over ? { winner: game.over.winner, result: game.over.result, why: game.over.why } : null,
-        };
-        const sig = JSON.stringify(msg);
-        if (sig !== O.sharedGame) { O.sharedGame = sig; send(msg); }
-        for (let j = Math.max(0, k() - 2); j <= k(); j++) {
-            const a = analyses[j];
-            if (a && O.sharedLooks[j] !== a) { O.sharedLooks[j] = a; send({ t: 'analysis', k: j, data: a, deep: !!a.deep }); }
-        }
-    }
-
-    // The teacher asks for a hint: the answer goes to the teacher, without showing it on this board
-    function shareHint(at) {
-        if (at !== k() || !isHumanTurn() || !engineReady() || O.hintFor === at || (analyses[at] && analyses[at].deep)) return;
-        const my = epoch;
-        O.hintFor = at;
-        deepAnalyze(at).then(a => { if (my === epoch) analyses[at] = a; }).catch(engineError)
-            .finally(() => { O.hintFor = -1; render(); });
-    }
-
-    function renderTeacherBox() {
-        const on = O.sharing, here = others().filter(p => p.online && p.id !== 'ai'), left = others().some(p => !p.online);
-        const names = here.map(p => p.name).join(', ');
-        $('teacherNote').textContent = !on ? 'A teacher opens a link, watches this game with Stockfish and shows you moves on the board. You can invite up to five.'
-            : O.status === 'error' ? (/stopped/.test(O.why) ? 'The link stopped working. Stop sharing and invite again.' : errorText(O.why))
-            : here.length ? 'Moves and rings in red are theirs. They vanish when a real move is played.'
-            : left ? 'Your teacher left. The same browser can come back, or copy a new link.'
-            : 'Each link lets one teacher in. You can keep playing meanwhile.';
-        $('teacherLink').hidden = !on || O.status === 'error';
-        $('teacherHere').textContent = here.length ? `Here: ${names}` : 'For a teacher';
-        $('copyTeacher').hidden = !O.url;
-        $('teacherState').hidden = !!O.url;
-        const b = $('inviteTeacher');
-        if (!b.classList.contains('armed')) b.textContent = on ? 'Stop sharing' : 'Invite a teacher';
     }
 
     // Every click makes a new link, for one more person
@@ -215,19 +173,46 @@ const Online = (() => {
         send({ t: 'invite' });
         b.textContent = 'Copied'; clearTimeout(b._c); b._c = setTimeout(() => { b.textContent = 'Copy a link'; }, 1600);
     }
-    $('copyTeacher').onclick = copyLink;
     $('copyInvite').onclick = copyLink;
-    $('inviteTeacher').onclick = e => {
-        if (!O.sharing) startSharing();
-        else if (others().some(p => p.online && p.id !== 'ai')) arm(e.currentTarget, 'The link will stop. Sure?', stopSharing);
-        else stopSharing();
-    };
 
     // ---------- the host's Stockfish works for the teachers ----------
     const teachersHere = () => !!(O.room && O.room.people.some(p => p.role === 'T' && p.online));
 
+    const computerTurn = () => !!(O.room && O.room.ai && O.room.started && game && !game.over && letterOf(cur().toPlay) === O.room.ai);
+
+    // The computer's move, at the level chosen on this Mac. The key says which board it was asked about: every message
+    // from the room comes through here, and each board needs only one answer.
+    async function computerMove() {
+        const at = k(), rev = O.room.rev, key = `${rev}.${at}.${O.room.ai}`;
+        if (O.aiKey === key) return;
+        O.aiKey = key;
+        const still = () => O.aiKey === key && computerTurn() && O.room.rev === rev && k() === at;
+        const t0 = performance.now();
+        try {
+            const v = await chooseMove(level(), uciPosition());
+            await sleep(Math.max(0, 650 - (performance.now() - t0)));
+            if (still() && v) send({ t: 'ai-move', k: at, rev, v });
+        } catch (e) { if (O.aiKey === key) O.aiKey = ''; engineError(e); }
+    }
+
+    // Offered a draw, the computer takes it when it isn't better, once the game is well under way
+    async function answerDraw() {
+        const at = k(), rev = O.room.rev, my = epoch, key = `draw.${rev}.${at}`;
+        if (O.drawKey === key) return;
+        O.drawKey = key;
+        try {
+            const a = analyses[at] || await look(at, THINK.look, LINES.look, () => my === epoch);
+            send({ t: 'ai-draw', k: at, rev, ok: takesDraw(a, O.room.drawAsk) });
+        } catch (e) { O.drawKey = ''; engineError(e); }
+    }
+
     function hostWork() {
-        if (!engineReady() || !game || !O.room || !teachersHere()) return;
+        if (!engineReady() || !game || !O.room) return;
+        const name = foe();
+        if (O.aiName !== name) { O.aiName = name; send({ t: 'ai-name', name }); }
+        if (computerTurn()) computerMove(); else O.aiKey = '';
+        if (O.room.ai && O.room.drawAsk && O.room.drawAsk !== O.room.ai && !game.over) answerDraw(); else O.drawKey = '';
+        if (!O.room.ai && !teachersHere()) return;
         const my = epoch;
         for (const at of [k() - 1, k()]) {
             if (at < 0 || analyses[at] || O.looking === `${my}.${at}`) continue;
@@ -291,7 +276,7 @@ const Online = (() => {
     function rematch() { if (O.isHost) send({ t: 'rematch' }); $('over').hidden = true; }
 
     function requestHint(at) {
-        if (!teacher()) return;
+        if (!help()) return;
         hintPending = at;
         if (O.isHost) hostHint(at); else send({ t: 'hint-request', k: at });
         render();
@@ -306,8 +291,8 @@ const Online = (() => {
     function errorText(why) {
         if (/node/.test(why)) return 'Rooms need Node.js. In Terminal: brew install node';
         if (/cloudflared-missing/.test(why)) return 'Rooms need cloudflared. In Terminal: brew install cloudflared';
-        if (/tunnel/.test(why)) return 'Could not open the internet link. Check the connection and try again.';
-        if (/stopped/.test(why)) return 'The room stopped. Close it and open a new one.';
+        if (/tunnel/.test(why)) return 'No link to the internet. Check the connection, close the room and invite again.';
+        if (/stopped/.test(why)) return 'The room stopped. Close it and invite again.';
         return 'Something went wrong with the room. Close it and try again.';
     }
 
@@ -323,6 +308,7 @@ const Online = (() => {
             case 'nolink': return ['This board opens from an invitation link.', true];
         }
         if (!O.room || !game) return ['Opening the room…', true];
+        if (O.isHost && eng.state === 'failed') return ['Stockfish stopped. Press R to wake it up.', true];
         if (game.over) return [`${game.over.result}. ${overText(game.over)}`.trim(), true];
         if (!O.room.you.role) return ['Choose what you are: White, Black or teacher', true];
         if (!O.room.started) {
@@ -404,19 +390,25 @@ const Online = (() => {
 
         // who I am: a seat is free when nobody has it, or when its player is gone
         $('roleBox').hidden = !r;
-        $('roleRow').hidden = !!(r && r.vsAI);
         document.querySelectorAll('#roleSeg button').forEach(b => {
-            const v = b.dataset.v, s = v === 'T' ? null : seatOf(v), taken = !!(s && s.online && s.id !== you.id);
+            const v = b.dataset.v, s = v === 'T' ? null : seatOf(v), ai = !!(s && s.id === 'ai'), taken = !!(s && s.online && s.id !== you.id && !ai);
             b.classList.toggle('on', !!you && you.role === v);
             b.disabled = taken;
-            b.title = taken ? `${s.name} is playing ${sideName(v)}` : '';
+            b.title = taken ? `${s.name} is playing ${sideName(v)}` : ai ? `Take ${s.name}'s place` : '';
         });
-        $('roleNote').textContent = !r || r.vsAI ? '' : you.role ? 'You can change at any time. Only teachers have Stockfish.' : 'Choose to begin. Only teachers have Stockfish.';
+        document.querySelectorAll('#aiSeg button').forEach(b => {
+            const v = b.dataset.v, s = v && seatOf(v);
+            b.classList.toggle('on', !!r && (r.ai || '') === v);
+            b.disabled = !!(s && s.online && s.id !== 'ai');
+            b.title = b.disabled ? `${s.name} is playing ${sideName(v)}` : '';
+        });
+        $('roleNote').textContent = !r ? '' : `${you.role ? 'You can change at any time.' : 'Choose to begin.'} ${r.ai ? 'Against the computer, the player can ask for hints too.' : 'Between two people, only teachers have Stockfish.'}`;
         if (document.activeElement !== $('myName')) $('myName').value = settings.online.name;
         $('myName').placeholder = you ? (r.people.find(p => p.id === you.id) || {}).name || '' : '';
 
         // the host's links and the next game
         $('copyInvite').hidden = !O.url; $('inviteState').hidden = !!O.url;
+        $('inviteState').textContent = O.linkWhy ? errorText(O.linkWhy) : 'Preparing…';
         $('peopleCount').textContent = r ? `${r.people.filter(p => p.online).length} of ${r.max} here` : '';
         $('overNew').hidden = !O.isHost;
         $('overNew').textContent = O.isHost ? 'Play again, colours swapped' : 'New game';
@@ -430,11 +422,11 @@ const Online = (() => {
 
     function renderButtons() {
         const tch = teacher(), over = !game || game.over;
-        $('hintBtn').disabled = !tch || !started() || over;
+        $('hintBtn').disabled = !hintVisible();
         const db = $('drawBtn'), asked = O.room && O.room.drawAsk;
         db.textContent = O.myColor && asked === O.myColor ? 'Offered…' : 'Draw';
         db.title = 'Offer a draw';
-        db.disabled = !O.myColor || !started() || over || !game.moves.length || asked === O.myColor;
+        db.disabled = !O.myColor || !started() || over || !game.moves.length || asked === O.myColor || (!!O.room.ai && !myTurn());
         $('undoBtn').disabled = tch || !started() || over || !O.myColor || !(O.room.undoAsk === O.myColor || (!O.room.undoAsk && game.moves.some(m => m.c === O.myColor)));
         $('undoBtn').textContent = O.myColor && O.room && O.room.undoAsk === O.myColor ? 'Asked…' : 'Undo';
         const rb = $('resignBtn');
@@ -442,13 +434,12 @@ const Online = (() => {
         rb.disabled = tch ? !(O.room && O.room.teach.length) : (!started() || over || !O.myColor);
     }
 
-    // ---------- the form to open a room ----------
+    // ---------- inviting, and the form for the next game ----------
     function renderForm() {
-        const s = settings.online, t = s.time, inRoom = mode === 'online', b = $('openRoom');
-        $('roomFormTitle').textContent = inRoom ? 'Next game' : 'Open a room';
-        $('roomFormNote').textContent = inRoom ? 'Everyone stays in the room, in the same seats.' : 'Friends join from a link in any browser. Inside, each one chooses to play or to be a teacher, and can change between games.';
-        if (!b.classList.contains('armed')) b.textContent = inRoom ? 'Start a new game' : 'Open the room';
-        b.disabled = inRoom && !O.room;
+        const s = settings.online, t = s.time, net = navigator.onLine !== false;
+        $('openRoom').disabled = !net;
+        $('openNote').textContent = net ? 'Friends, teachers, or your own iPad: each link lets one person in, from any browser. Everyone chooses to play or to teach, and this game goes on.' : 'Inviting needs the internet. The rest works without it.';
+        $('nextGame').disabled = !O.room;
         $('roomOdds').value = s.odds;
         $('roomOddsNote').textContent = oddsNote(s.odds);
         $('timeSystem').value = t.system;
@@ -468,11 +459,17 @@ const Online = (() => {
     for (const [id, key, lo, hi] of [['tMain', 'main', 1, 180], ['tInc', 'inc', 0, 180], ['tDelay', 'delay', 0, 60], ['tMoves', 'moves', 10, 80], ['tSecond', 'second', 1, 180]]) {
         $(id).onchange = e => { const v = Math.min(hi, Math.max(lo, +e.target.value || lo)); settings.online.time[key] = v; saveSettings(); renderForm(); };
     }
-    $('openRoom').onclick = e => {
-        if (mode !== 'online') openRoom();
-        else if (game && game.moves.length && !game.over) arm(e.currentTarget, 'This ends the game. Again?', newRoomGame);
+    $('openRoom').onclick = openRoom;
+    addEventListener('online', renderForm); addEventListener('offline', renderForm);
+    $('nextGame').onclick = e => {
+        if (game && game.moves.length && !game.over) arm(e.currentTarget, 'This ends the game. Again?', newRoomGame);
         else newRoomGame();
     };
+    $('aiSeg').addEventListener('click', e => {
+        const b = e.target.closest('button'), r = O.room;
+        if (!b || !r || (r.ai || '') === b.dataset.v) return;
+        send({ t: 'ai-seat', role: b.dataset.v || null });
+    });
     $('roleSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) chooseRole(b); });
     $('myName').onchange = e => { settings.online.name = e.target.value.trim().slice(0, 20); saveSettings(); send({ t: 'name', name: settings.online.name }); };
     $('myName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
@@ -480,12 +477,12 @@ const Online = (() => {
     renderForm();
 
     return {
-        get myColor() { return O.myColor; }, get teacher() { return teacher(); },
+        get myColor() { return O.myColor; }, get teacher() { return teacher(); }, get help() { return help(); },
+        get ai() { return O.room && O.room.ai; }, get isHost() { return O.isHost; }, get aiName() { return O.room && O.room.ai ? nameAt(O.room.ai) : ''; },
         // whose moves the teacher follows when the other side is the computer
-        get student() { const s = O.room && O.room.vsAI && O.room.seats; return s && s.B ? (s.B.id === 'host' ? 'B' : 'W') : null; },
-        share, startSharing, stopSharing,
-        started, myTurn, move, teach, draw, resign, undo, rematch, clearTeach, requestHint, teachMarks,
+        get student() { return O.room && O.room.ai ? other(O.room.ai) : null; },
+        computerTurn, levelChanged: () => { if (O.isHost && O.room) hostWork(); }, started, myTurn, move, teach, draw, resign, undo, rematch, clearTeach, requestHint, teachMarks,
         statusText, turnText, renderForm, renderPanel, renderButtons, startGuest,
-        engineReady: () => { O.looking = ''; hostWork(); },
+        engineReady: () => { O.looking = ''; O.aiKey = ''; O.drawKey = ''; hostWork(); },
     };
 })();

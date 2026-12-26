@@ -1,4 +1,4 @@
-// Axedrez: a Mac window around the board (web/index.html) that runs the chess engines and passes messages both ways.
+// Chaturanga: a Mac window around the board (web/index.html) that runs the chess engines and passes messages both ways.
 import Cocoa
 import WebKit
 import Security
@@ -125,7 +125,7 @@ final class EngineBridge: NSObject, WKScriptMessageHandler {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: node)
         p.arguments = [resources.appendingPathComponent("server/server.mjs").path]
-        p.environment = ["AXEDREZ_WEB": resources.appendingPathComponent("web").path, "AXEDREZ_HOST_SECRET": secret, "PATH": "/usr/bin:/bin"]
+        p.environment = ["CHATURANGA_WEB": resources.appendingPathComponent("web").path, "CHATURANGA_HOST_SECRET": secret, "PATH": "/usr/bin:/bin"]
         let inP = Pipe(), outP = Pipe(), errP = Pipe()
         p.standardInput = inP; p.standardOutput = outP; p.standardError = errP
         outP.fileHandleForReading.readabilityHandler = { [weak self] h in
@@ -289,7 +289,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1220, height: 840),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Axedrez"
+        window.title = "Chaturanga"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(srgbRed: 0x1f / 255.0, green: 0x25 / 255.0, blue: 0x42 / 255.0, alpha: 1)
@@ -349,14 +349,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         }
 
         let appMenu = NSMenu()
-        appMenu.addItem(item("About Axedrez", #selector(story), "", target: self))
+        appMenu.addItem(item("About Chaturanga", #selector(story), "", target: self))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Settings…", #selector(toggleSettings), ",", target: self))
         appMenu.addItem(.separator())
-        appMenu.addItem(item("Hide Axedrez", #selector(NSApplication.hide(_:)), "h"))
+        appMenu.addItem(item("Hide Chaturanga", #selector(NSApplication.hide(_:)), "h"))
         appMenu.addItem(item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         appMenu.addItem(.separator())
-        appMenu.addItem(item("Quit Axedrez", #selector(NSApplication.terminate(_:)), "q"))
+        appMenu.addItem(item("Quit Chaturanga", #selector(NSApplication.terminate(_:)), "q"))
         let appItem = NSMenuItem(); appItem.submenu = appMenu; main.addItem(appItem)
 
         let gameMenu = NSMenu(title: "Game")

@@ -1,4 +1,4 @@
-// Axedrez online: a room on this Mac (host) that friends join from a link in their browser.
+// Chaturanga online: a room on this Mac (host) that friends join from a link in their browser.
 // Every link lets one person in. Inside, each one chooses White, Black or teacher, and can change without leaving.
 // Or the host plays the computer alone, as always, and teachers watch from a link ("sharing"):
 // the game stays on this Mac, and the room only mirrors it.

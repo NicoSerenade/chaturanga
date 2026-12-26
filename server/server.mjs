@@ -1,4 +1,4 @@
-// Axedrez room server. Runs inside the Mac app only while a room is open, listening on this Mac alone
+// Chaturanga room server. Runs inside the Mac app only while a room is open, listening on this Mac alone
 // (127.0.0.1). Friends reach it through a temporary Cloudflare tunnel address.
 // One room at a time, and it stays open from game to game. Each link lets one person in, once; inside, everyone
 // chooses to play White, to play Black, or to be a teacher, and can change at any time.
@@ -10,9 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const WEB = path.resolve(process.env.AXEDREZ_WEB || '');
-const HOST_SECRET = process.env.AXEDREZ_HOST_SECRET || '';
-if (!WEB || HOST_SECRET.length < 32) { console.error('missing AXEDREZ_WEB or AXEDREZ_HOST_SECRET'); process.exit(2); }
+const WEB = path.resolve(process.env.CHATURANGA_WEB || '');
+const HOST_SECRET = process.env.CHATURANGA_HOST_SECRET || '';
+if (!WEB || HOST_SECRET.length < 32) { console.error('missing CHATURANGA_WEB or CHATURANGA_HOST_SECRET'); process.exit(2); }
 
 // The same rules the board uses
 const rulesCtx = {};

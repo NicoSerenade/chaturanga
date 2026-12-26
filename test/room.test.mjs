@@ -22,7 +22,7 @@ class Person {
 }
 
 async function room(t, create = {}) {
-    const p = spawn(process.execPath, [here('../server/server.mjs')], { env: { AXEDREZ_WEB: here('../app'), AXEDREZ_HOST_SECRET: SECRET }, stdio: ['pipe', 'pipe', 'inherit'] });
+    const p = spawn(process.execPath, [here('../server/server.mjs')], { env: { CHATURANGA_WEB: here('../app'), CHATURANGA_HOST_SECRET: SECRET }, stdio: ['pipe', 'pipe', 'inherit'] });
     const people = [];
     t.after(() => { people.forEach(x => x.ws.close()); p.kill(); });
     const port = await new Promise(r => p.stdout.on('data', d => { const m = /READY (\d+)/.exec(d); if (m) r(+m[1]); }));

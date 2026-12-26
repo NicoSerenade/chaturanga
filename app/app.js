@@ -1,4 +1,4 @@
-// Axedrez: the board, offline against Maia (which plays like a person of the chosen rating) or Stockfish.
+// Chaturanga: the board, offline against Maia (which plays like a person of the chosen rating) or Stockfish.
 // The online room (online.js) and the free board (study.js) share the board, the panel and the drawing.
 'use strict';
 

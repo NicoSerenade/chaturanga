@@ -1,8 +1,8 @@
 <!DOCTYPE html><html><head><meta charset=utf-8>
-<!-- The Axedrez app icon: an indigo lacquer tile, a horseshoe arch like the ones carved over the Ajanta caves,
-     opening onto an inlaid board, with an ebony elephant and an ivory king, and a round kumkum seal with the A of Axedrez. The king is the one on the board (app/pieces.js).
+<!-- The Chaturanga app icon: an indigo lacquer tile, a horseshoe arch like the ones carved over the Ajanta caves,
+     opening onto an inlaid board, with an ebony elephant and an ivory king, and a round kumkum seal with च (cha),
+     the first letter of चतुरङ्ग. The king is the one on the board (app/pieces.js).
      Draw it again with mac/draw-icon.sh, which saves the canvas as mac/icon.png. build.sh uses icon.png. --><style>
-@font-face{font-family:Lora;font-weight:400 700;src:url(../app/fonts/lora-latin.woff2)}
 html,body{margin:0;background:transparent}canvas{display:block}
 </style></head><body><canvas id=c width=1024 height=1024></canvas>
 <script src="../app/pieces.js"></script>
@@ -85,13 +85,13 @@ async function draw(){
  }
  piece(7,-1,cx-104,cy-72,250);piece(6,1,cx+88,cy+62,312);
  g.restore();
- // the seal: a round of kumkum red with an A, over the lower right
+ // the seal: a round of kumkum red with च, over the lower right
  g.save();g.translate(752,768);g.rotate(-0.05);
  g.shadowColor='rgba(0,0,0,0.4)';g.shadowBlur=10;g.shadowOffsetY=4;
  g.beginPath();g.arc(0,0,70,0,7);g.fillStyle='#bb3520';g.fill();g.shadowColor='transparent';
  g.beginPath();g.arc(0,0,58,0,7);g.lineWidth=5;g.strokeStyle='rgba(251,230,196,0.92)';g.stroke();
- g.fillStyle='rgba(251,230,196,0.97)';await document.fonts.load('700 80px Lora');g.font="700 80px Lora,Georgia,serif";g.textAlign='center';g.textBaseline='alphabetic';
- const tb=g.measureText('A');g.fillText('A',0,(tb.actualBoundingBoxAscent-tb.actualBoundingBoxDescent)/2);
+ g.fillStyle='rgba(251,230,196,0.97)';g.font="bold 78px 'Devanagari Sangam MN','Kohinoor Devanagari',serif";g.textAlign='center';g.textBaseline='alphabetic';
+ const tb=g.measureText('च');g.fillText('च',0,(tb.actualBoundingBoxAscent-tb.actualBoundingBoxDescent)/2);
  // worn stone-seal texture
  g.globalCompositeOperation='destination-out';for(let i=0;i<70;i++){g.beginPath();{const a=rnd()*6.28,q=rnd()*66;g.arc(Math.cos(a)*q,Math.sin(a)*q,rnd()*2.2,0,7);};g.fillStyle=`rgba(0,0,0,${.3+rnd()*.5})`;g.fill();}
  g.restore();

@@ -32,7 +32,7 @@ The tokens are in `app/style.css` under `:root`.
 - Thin dark lines, and a stronger one around the 64 squares. Coordinates on the wooden margin, on all four sides, with a small eight-petalled flower at each corner.
 - A 2 px dark border and a flat offset shadow. No blur.
 
-**The pieces** (`app/pieces.js`) are carved ivory with fine red lines, and ebony with fine gold ones, matte and softly lit from the top left. They are the army of chaturanga: see the table in `README.md`. Each must be readable at a glance at 40 px, so keep every silhouette different: the elephant from the front, the horse from the side.
+**The pieces** (`app/pieces.js`) are carved ivory with fine red lines, and ebony with fine gold ones, matte and softly lit from the top left. They are the army of chaturanga: see the table in `README.md`. Each must be readable at a glance at 40 px, so keep every silhouette different, and close enough to the modern set that nobody has to learn it: the bishop is slim, with the elephant's two tusks.
 
 ## Type
 - **Lora** for titles, the status line and numbers. Weights 400 to 700.

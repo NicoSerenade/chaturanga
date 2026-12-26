@@ -15,7 +15,7 @@ They move as in any chess set; only their shape is older.
 | King | A tall crown under the royal parasol |
 | Queen | The king's minister: a lotus crown |
 | Rook | A tower with the wheel of the war chariot |
-| Bishop | The elephant |
+| Bishop | The elephant: a slim piece with its two tusks |
 | Knight | The horse |
 | Pawn | A foot soldier in a small turban |
 

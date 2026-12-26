@@ -70,6 +70,7 @@ let hintPending = -1;
 let flash = null;
 let sel = -1;           // the piece picked up with a click
 let turned = false;     // the board turned around by hand
+let pre = null;         // a move chosen before its turn: { from, to }
 
 const cur = () => positions[positions.length - 1];
 const k = () => game.moves.length;
@@ -89,7 +90,7 @@ function rebuild() {
         if (!r.pos || colorOf(m.c) !== cur().toPlay) { game.moves = game.moves.slice(0, positions.length - 1); break; }
         positions.push(r.pos);
     }
-    sel = -1;
+    sel = -1; pre = null;
 }
 
 const saveGame = () => { if (mode === 'offline') saveJSON('shatranj.game', game); };
@@ -109,7 +110,7 @@ function commit(v, r) {
     const before = cur();
     game.moves.push({ c: letterOf(before.toPlay), v });
     positions.push(r.pos);
-    hintAt = -1; sel = -1;
+    hintAt = -1;
     showMove(r, before);
     saveGame();
 }
@@ -177,6 +178,7 @@ async function botMove(my) {
     commit(v, r);
     if (!checkEnd()) render();
     analyze(my);
+    playPremove();
 }
 
 function checkEnd() {
@@ -212,15 +214,41 @@ eng.onState = s => {
 // ---------- moves ----------
 const teaching = () => mode === 'online' && Online.teacher && Online.started() && !game.over;
 
+// While the other side thinks, a player can already choose the next move
+const premoving = () => !!game && !game.over && (mode === 'online' ? Online.waiting() : mode === 'offline' && !twoPlayers() && cur().toPlay !== humanColor());
+
+function premove(from, to) {
+    pre = premoveSquares(cur(), from).includes(to) ? { from, to } : null;
+    render();
+}
+
+// The turn has come: the chosen move is played, if the rules still allow it. After a breath, so the other side's move is seen.
+function playPremove() {
+    const p = pre;
+    if (!p || premoving()) return;
+    setTimeout(() => {
+        if (pre !== p) return;
+        pre = null;
+        const m = (mode === 'online' ? Online.myTurn() : isHumanTurn()) && cur().legal().find(x => x.from === p.from && x.to === p.to && (!x.promo || x.promo === QUEEN));
+        if (!m) { render(); return; }
+        sel = -1; view.release();
+        if (mode === 'online') Online.move(moveName(m)); else humanPlay(moveName(m));
+    }, 200);
+}
+
+function letGo() { sel = -1; pre = null; render(); }
+
 function canGrab(i) { // whose pieces the hand can lift now
     if (!game || !cur().grid[i]) return false;
     if (mode === 'study') return Study.canGrab(i);
+    if (premoving()) return cur().grid[i] * colorOf(viewerColor()) > 0;
     if (mode === 'online') return teaching() || (Online.myTurn() && cur().grid[i] * colorOf(Online.myColor) > 0);
     return isHumanTurn() && cur().grid[i] * cur().toPlay > 0;
 }
 
 function boardClick(i) {
     if (!game) return;
+    pre = null; // touching the board again calls off the move that was waiting
     if (mode === 'study' && !Study.hand) { Study.click(i); return; }
     if (sel >= 0 && sel !== i) {
         const own = !teaching() && canGrab(i) && cur().grid[i] * cur().grid[sel] > 0;
@@ -241,6 +269,7 @@ function boardDrop(from, to) {
 function moveFromTo(from, to) {
     if (mode === 'study') { Study.move(from, to); return; }
     if (teaching()) { Online.teach(squareName(from) + squareName(to)); render(); return; }
+    if (premoving()) { premove(from, to); return; }
     withPromotion(cur(), from, to, v => { if (mode === 'online') Online.move(v); else humanPlay(v); });
 }
 
@@ -315,7 +344,7 @@ function undo() {
     if (m < 0) return;
     epoch++;
     eng.fish.cutDeep();
-    game.over = null; $('over').hidden = true;
+    game.over = null; $('over').hidden = true; pre = null;
     game.moves.splice(m); positions.splice(m + 1); analyses.length = Math.min(analyses.length, m + 1);
     hintAt = -1; hintPending = -1; sel = -1; view.anim = [];
     saveGame(); render();
@@ -498,6 +527,8 @@ function render() {
 
     // board
     if (sel >= 0 && !canGrab(sel)) sel = -1;
+    if (view.drag && !canGrab(view.drag.from)) view.release(); // taken while it was in the hand
+    if (pre && (game.over || !viewerColor() || pos.grid[pre.from] * colorOf(viewerColor()) <= 0)) pre = null;
     const hintsOn = hintVisible() && (aids.best || hintAt === at) && analyses[at];
     const hints = hintsOn ? hintMoves(analyses[at], pos) : null;
     const fb = aids.feedback && helped && !twoPlayers() ? feedbackFor(free ? null : viewerColor() || Online.student) : null;
@@ -507,6 +538,7 @@ function render() {
     view.pos = pos;
     view.layers = {
         last: free ? Study.lastMove() : at ? readMove(game.moves[at - 1].v) : null,
+        pre,
         sel: held,
         targets: held >= 0 && !teaching() ? targetsOf(held) : null,
         check: pos.inCheck() ? pos.king(pos.toPlay) : -1,
@@ -589,6 +621,7 @@ function leadText(a, vc) {
 }
 
 function targetsOf(from) {
+    if (premoving()) return premoveSquares(cur(), from).map(i => ({ i, takes: false }));
     const p = mode === 'study' ? Study.forPiece(from) : cur(), seen = new Set();
     if (!p) return null;
     return p.legal().filter(m => m.from === from && !seen.has(m.to) && seen.add(m.to)).map(m => ({ i: m.to, takes: !!p.grid[m.to] || (Math.abs(p.grid[from]) === PAWN && m.to === p.ep) }));
@@ -624,7 +657,8 @@ function arm(btn, label, action) {
 
 view.canGrab = canGrab;
 view.onPlay = boardClick;
-view.onGrab = i => { sel = i; render(); };
+view.onGrab = i => { sel = i; pre = null; render(); };
+view.onCancel = letGo;
 view.onDrop = boardDrop;
 $('hintBtn').onclick = hint;
 $('undoBtn').onclick = undo;
@@ -679,7 +713,7 @@ document.addEventListener('keydown', e => {
     if (key === 's' || key === 'escape') {
         if (key === 'escape' && !$('promo').hidden) { $('promo').hidden = true; render(); }
         else if (key === 'escape' && !$('over').hidden) $('over').hidden = true;
-        else if (key === 'escape' && sel >= 0) { sel = -1; render(); }
+        else if (key === 'escape' && (sel >= 0 || pre)) letGo();
         else togglePanel();
     }
     else if (key === 'h') hint();

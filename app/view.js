@@ -21,7 +21,7 @@ class BoardView {
         this.coords = true;
         this.flip = false;         // Black at the bottom
         this.pos = null;
-        this.layers = {};          // what to draw on top: last, sel, targets, hints, control, teach, better, check, ghost
+        this.layers = {};          // what to draw on top: last, pre, sel, targets, hints, control, teach, better, check, ghost
         this.hover = -1;
         this.anim = [];            // pieces sliding, appearing or leaving
         this.drag = null;          // { from, x, y, moved }
@@ -29,6 +29,7 @@ class BoardView {
         this.onPlay = () => {};    // a click on a square
         this.onGrab = () => {};    // a piece starts to be dragged
         this.onDrop = () => {};    // a piece dropped from one square on another (-1: outside the board)
+        this.onCancel = () => {};  // the right button: let go of everything
         this.static = null;
 
         canvas.addEventListener('pointerdown', e => this.down(e));
@@ -36,6 +37,10 @@ class BoardView {
         canvas.addEventListener('pointerup', e => this.up(e));
         canvas.addEventListener('pointercancel', () => { this.drag = null; this.draw(); });
         canvas.addEventListener('pointerleave', () => { if (!this.drag) this.setHover(-1); });
+        // With the left button held, the right one arrives only as a mousedown, and wherever the mouse is
+        addEventListener('mousedown', e => { if (e.button === 2 && (this.drag || e.target === canvas)) this.cancel(); });
+        addEventListener('contextmenu', e => { if (this.drag || e.target === canvas) { e.preventDefault(); this.cancel(); } });
+        addEventListener('blur', () => { if (this.drag) this.cancel(); }); // another app came to the front: its button release never gets here
         new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     }
 
@@ -77,8 +82,11 @@ class BoardView {
         return this.flip ? 63 - (y * 8 + x) : y * 8 + x;
     }
     setHover(i) { if (i !== this.hover) { this.hover = i; this.draw(); } }
+    // The piece in the hand goes back to its square, and letting go of the left button then does nothing
+    release() { this.drag = null; this.pressed = -1; }
+    cancel() { this.release(); this.onCancel(); }
     down(e) {
-        if (e.button) return;
+        if (e.button || e.ctrlKey) return; // on a Mac, Control and a click is a right click
         const i = this.pick(e);
         this.pressed = i;
         if (i < 0 || !this.pos || !this.pos.grid[i] || !this.canGrab(i)) return;
@@ -233,6 +241,7 @@ class BoardView {
             glow.addColorStop(0, 'rgba(190, 40, 24, 0.95)'); glow.addColorStop(1, 'rgba(190, 40, 24, 0)');
             wash(L.check, glow);
         }
+        if (L.pre) for (const i of [L.pre.from, L.pre.to]) wash(i, 'rgba(43, 53, 112, 0.62)'); // a move waiting for its turn
         if (L.sel >= 0) wash(L.sel, 'rgba(217, 119, 43, 0.50)');
 
         this.anim = this.anim.filter(a => now - a.t < a.d);

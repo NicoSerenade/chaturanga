@@ -31,6 +31,22 @@ function readMove(v) { // 'e2e4', 'e7e8q'
     const m = /^([a-h][1-8])([a-h][1-8])([qrbn]?)$/.exec(v);
     return m ? { from: squareAt(m[1]), to: squareAt(m[2]), promo: m[3] ? PIECE_LETTERS.indexOf(m[3].toUpperCase()) : 0 } : null;
 }
+// Where a piece could go on its next turn, whatever the other side plays first: along its own lines, through and onto
+// anything. It is only a wish: the rules decide when the turn comes.
+function premoveSquares(pos, from) {
+    const p = pos.grid[from], type = Math.abs(p), s = Math.sign(p), r = from >> 3, c = from % 8, out = [];
+    const add = (y, x) => { const on = y >= 0 && y < 8 && x >= 0 && x < 8; if (on) out.push(y * 8 + x); return on; };
+    if (type === PAWN) {
+        for (const dx of [-1, 0, 1]) add(r - s, c + dx);
+        if (r === (s > 0 ? 6 : 1)) add(r - 2 * s, c);
+    } else if (type === KNIGHT) for (const [dy, dx] of JUMPS) add(r + dy, c + dx);
+    else if (type === KING) {
+        for (const [dy, dx] of AROUND) add(r + dy, c + dx);
+        if (pos.castle & (s > 0 ? CASTLE.K : CASTLE.k)) add(r, c + 2);
+        if (pos.castle & (s > 0 ? CASTLE.Q : CASTLE.q)) add(r, c - 2);
+    } else for (const [dy, dx] of type === BISHOP ? DIAGONALS : type === ROOK ? STRAIGHTS : AROUND) for (let n = 1; add(r + dy * n, c + dx * n); n++);
+    return out;
+}
 const moveName = m => squareName(m.from) + squareName(m.to) + (m.promo ? PIECE_LETTERS[m.promo].toLowerCase() : '');
 
 class Position {

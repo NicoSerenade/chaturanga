@@ -96,7 +96,7 @@ const Online = (() => {
         if (O.isHost && O.room && O.room.number !== m.number) O.mine = !!m.ai && (O.mine || !unfinished(loadJSON('shatranj.game')));
         O.room = m; O.receivedAt = Date.now();
         O.myColor = m.you.color;
-        if (had !== m.you.role) { hintAt = -1; hintPending = -1; sel = -1; O.sent = -1; turned = false; $('promo').hidden = true; }
+        if (had !== m.you.role) { hintAt = -1; hintPending = -1; sel = -1; pre = null; O.sent = -1; turned = false; $('promo').hidden = true; }
         if (!m.you.help && !O.isHost) analyses = []; // between two people, players keep nothing of what Stockfish saw
         if (!sameGame) { analyses = []; epoch++; }
         else if (!appended && !unchanged) { analyses = analyses.slice(0, Math.min(analyses.length, moves.length + 1)); epoch++; hintAt = -1; hintPending = -1; }
@@ -104,7 +104,7 @@ const Online = (() => {
         if (appended) {
             const before = cur(), r = before.play(moves[moves.length - 1].v);
             if (r.pos) { positions.push(r.pos); dropped = O.dropped; O.dropped = false; showMove(r, before); } else rebuild();
-            hintAt = -1; hintPending = -1; sel = -1;
+            hintAt = -1; hintPending = -1;
         } else if (!unchanged) { view.anim = []; $('promo').hidden = true; rebuild(); }
         if (!unchanged) { O.sent = -1; O.dropped = false; }
         setupView();
@@ -112,6 +112,7 @@ const Online = (() => {
         if (!m.game.over) { O.overShown = false; $('over').hidden = true; }
         if (O.isHost) { keepGame(); hostWork(); }
         if (refused) say(`${nameAt(m.ai)} would rather play on.`); else render();
+        playPremove();
     }
 
     // While the computer has a seat, the room's game is also the game saved on this Mac: it goes on after the room closes.
@@ -247,6 +248,9 @@ const Online = (() => {
         return !!(O.room && O.status === 'ready' && O.room.started && game && !game.over && O.myColor
             && letterOf(cur().toPlay) === O.myColor && O.sent !== k());
     }
+
+    // In my seat, while the other side thinks
+    const waiting = () => !!(O.room && O.status === 'ready' && O.room.started && game && !game.over && O.myColor && letterOf(cur().toPlay) !== O.myColor);
 
     function move(v) {
         if (!myTurn()) return;
@@ -481,7 +485,7 @@ const Online = (() => {
         get ai() { return O.room && O.room.ai; }, get isHost() { return O.isHost; }, get aiName() { return O.room && O.room.ai ? nameAt(O.room.ai) : ''; },
         // whose moves the teacher follows when the other side is the computer
         get student() { return O.room && O.room.ai ? other(O.room.ai) : null; },
-        computerTurn, levelChanged: () => { if (O.isHost && O.room) hostWork(); }, started, myTurn, move, teach, draw, resign, undo, rematch, clearTeach, requestHint, teachMarks,
+        waiting, computerTurn, levelChanged: () => { if (O.isHost && O.room) hostWork(); }, started, myTurn, move, teach, draw, resign, undo, rematch, clearTeach, requestHint, teachMarks,
         statusText, turnText, renderForm, renderPanel, renderButtons, startGuest,
         engineReady: () => { O.looking = ''; O.aiKey = ''; O.drawKey = ''; hostWork(); },
     };

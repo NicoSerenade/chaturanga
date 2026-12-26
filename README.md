@@ -39,9 +39,10 @@ They move as in any chess set; only their shape is older. They follow the *Chatr
 - Or press ⌘Space, type "Chaturanga", Enter.
 
 ## Using it
-- Drag a piece, or click it and then click a square. Dots show where it can go. Your game is saved; it comes back when you reopen the app.
+- Drag a piece, or click it and then click a square. Dots show where it can go. **Right-click** (or Esc) while you hold it, and it goes back to its square. Your game is saved; it comes back when you reopen the app.
 - Panel → **The story of the game**, or the app menu → About Chaturanga: where chess comes from, over the whole landscape. Esc goes back.
 - **S** (or the small icon top right, or Esc) shows or hides the panel. Hidden, you see only the board.
+- **Move ahead of time:** while the other side thinks, move one of your pieces. The two squares turn indigo, and the move is played as soon as it's your turn, if it's still legal. Right-click, Esc or any click on the board calls it off; choosing another one replaces it. A pawn that reaches the end this way becomes a queen. To be ready to take back on a square where you have a piece, drag onto it.
 - **H** hint: the moves that matter now, each with what your position would be worth after it, in pawns (+1.2), or `#3` for mate in three. The indigo one is Stockfish's first choice; moves that give up more than 5% of your winning chances stay hidden (`HINT_RANGE` in `app/app.js`).
 - **U** or ⌘Z undo · **F** or ⌘T turn the board around · **T** who holds each square · ⇧⌘D offer a draw · ⌘N new game.
 - The opponent's level changes at once, even mid-game. Colour and odds apply when you start a new game. With odds, White starts without a pawn, a knight, a rook or the queen.

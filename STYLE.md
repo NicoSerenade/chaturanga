@@ -46,6 +46,7 @@ The tokens are in `app/style.css` under `:root`.
 - The last-move mark: a small four-petalled flower on the square the piece left, and golden light on the square it reached.
 - The teacher's ideas: a translucent piece with a red edge and a thin arrow, or a red ring around a square.
 - The better move: a dashed red line and ring, only after mistakes of 10% or more of the winning chances.
+- A move waiting for its turn: an indigo wash over its two squares.
 - **Hints** are arrows with their worth in a small tag: indigo for the first choice, pale turmeric for the others.
 - **Sound:** real stones on wood for the pieces (the same as Weiqi's), at a modest volume; veena music, mostly slow and solo; an optional background of forest birds over a stream. Nothing synthetic or metallic.
 

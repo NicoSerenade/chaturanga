@@ -140,13 +140,6 @@ class BoardView {
         g.restore();
 
         const lw = Math.max(1, S / 700);
-        // Faint crosses on the marked squares of the ashtapada, the older Indian board that chaturanga was played on
-        for (const j of [0, 3, 4, 7, 24, 27, 28, 31, 32, 35, 36, 39, 56, 59, 60, 63]) {
-            const x = m + (j % 8) * cell, y = m + (j >> 3) * cell, e = cell * 0.13;
-            g.strokeStyle = ((j >> 3) + j) % 2 ? 'rgba(246, 206, 140, 0.26)' : 'rgba(120, 48, 24, 0.24)';
-            g.lineWidth = lw * 1.1;
-            g.beginPath(); g.moveTo(x + e, y + e); g.lineTo(x + cell - e, y + cell - e); g.moveTo(x + cell - e, y + e); g.lineTo(x + e, y + cell - e); g.stroke();
-        }
         g.strokeStyle = 'rgba(42, 31, 24, 0.86)';
         g.lineWidth = lw * 1.7;
         g.strokeRect(m, m, cell * 8, cell * 8);

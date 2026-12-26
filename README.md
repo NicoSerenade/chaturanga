@@ -1,30 +1,33 @@
-# Chaturanga
+# Axedrez
 
 A quiet chess board for the Mac, with the look and the music of ancient India, where chess was born. It is the sibling of Weiqi (the Go board, from ancient China) and has three modes:
 - **Alone** (offline): you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed.
 - **With friends** (online): the app opens a room on this Mac. Each link lets one person in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher. Only teachers have Stockfish; the players get no help at all.
 - **Free board** (offline): an empty board to try things on. You set up any position, move by the rules, and Stockfish gives hints for it.
 
-*Chaturanga* (चतुरङ्ग, "four limbs") is the first known name of chess, from India around the 6th century. The four limbs are those of an army: foot soldiers, horses, elephants and chariots. The rules here are today's. (Until December 2026 the app was called Shatranj.)
+*Axedrez* is the old Castilian spelling of *ajedrez*, the name of chess when it became the game we play: Valencia, around 1475, when the queen and the bishop got their long moves. (The first text about it, in Valencian, says *scachs*; the oldest surviving printed book, Lucena's, around 1497, spells it *axedres*.) The word itself comes from India: *chaturanga*, then *chatrang* in Persia, then *shatranj* in Arabic. The look goes back to that first home. Panel → **The story of the game** tells it all.
+
+The app was called Shatranj and then Chaturanga during December 2026.
 
 ## The pieces
-They move as in any chess set; only their shape is older.
+They move as in any chess set; only their shape is older. They follow the *Chatrang-namak*, the Persian tale of how the game arrived from India, shaped like a battle.
 
 | Today | Here |
 | --- | --- |
 | King | A tall crown under the royal parasol |
-| Queen | The king's minister: a lotus crown |
+| Queen | The king's counsellor: a lotus crown |
 | Rook | A tower with the wheel of the war chariot |
-| Bishop | The elephant: a slim piece with its two tusks |
+| Bishop | The elephant, slim, in a pointed cap |
 | Knight | The horse |
 | Pawn | A foot soldier in a small turban |
 
 ## Open it
-- Applications → **Chaturanga**. To keep it in the Dock: right-click its icon while it's open → Options → Keep in Dock.
-- Or press ⌘Space, type "Chaturanga", Enter.
+- Applications → **Axedrez**. To keep it in the Dock: right-click its icon while it's open → Options → Keep in Dock.
+- Or press ⌘Space, type "Axedrez", Enter.
 
 ## Using it
 - Drag a piece, or click it and then click a square. Dots show where it can go. Your game is saved; it comes back when you reopen the app.
+- Panel → **The story of the game**, or the app menu → About Axedrez: where chess comes from, over the whole landscape. Esc goes back.
 - **S** (or the small icon top right, or Esc) shows or hides the panel. Hidden, you see only the board.
 - **H** hint: the moves that matter now, each with what your position would be worth after it, in pawns (+1.2), or `#3` for mate in three. The indigo one is Stockfish's first choice; moves that give up more than 5% of your winning chances stay hidden (`HINT_RANGE` in `app/app.js`).
 - **U** or ⌘Z undo · **F** or ⌘T turn the board around · **T** who holds each square · ⇧⌘D offer a draw · ⌘N new game.
@@ -68,26 +71,26 @@ How it works: a small server (`server/server.mjs`, Node) listens only on this Ma
 
 ## What's in this folder
 - `app/`: the board itself (HTML, CSS, JavaScript). `rules.js` has the rules, `pieces.js` draws the pieces, `view.js` the board, `app.js` runs the game, `engine.js` talks to the engines.
-- `app/study.js`: the free board; `app/online.js`: the "With friends" mode; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
+- `app/about.js`: the story of the game; `app/study.js`: the free board; `app/online.js`: the "With friends" mode; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
 - `server/server.mjs`: the room server (rules, people and roles, single-use links, clocks).
 - `test/`: tests of the rules, the engines' answers and the room.
 - `mac/`: the Mac window (`main.swift`) and the icon (`icon.png`, drawn by `icon.html` with `draw-icon.sh`).
 - `engine/get-engines.sh`: builds Leela (`lc0`, which runs Maia) and downloads the nine Maia networks. Both stay out of git and travel inside the app.
 - `media-src/music/sources.md`: where the music and the forest came from, and which part is used.
 - `STYLE.md`: the look and sound; `CLAUDE.md`: rules for Claude when working here.
-- `build.sh`: builds `Chaturanga.app`.
+- `build.sh`: builds `Axedrez.app`.
 
-The folder works from anywhere. It is its own private GitHub repository (`NicoSerenade/chaturanga`), separate from Weiqi.
+The folder works from anywhere. It is its own private GitHub repository (`NicoSerenade/axedrez`), separate from Weiqi.
 
 ## After changing something
 ```
 node --test test/*.test.mjs
 ./build.sh --install
 ```
-This builds `Chaturanga.app` and replaces the one in Applications (quit Chaturanga first, or the script closes it). The game, the free board and the settings stay: they are kept by the bundle id, `com.nicoserenade.shatranj`, which is still the app's first name on purpose.
+This builds `Axedrez.app` and replaces the one in Applications (quit Axedrez first, or the script closes it). The game, the free board and the settings stay: they are kept by the bundle id, `com.nicoserenade.shatranj`, which is still the app's first name on purpose.
 
 ## On a new Mac
-1. `gh repo clone NicoSerenade/chaturanga`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for "With friends".
+1. `gh repo clone NicoSerenade/axedrez`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for "With friends".
 2. Xcode or its command line tools (`xcode-select --install`).
 3. `engine/get-engines.sh` (about a minute), then `./build.sh --install`.
 

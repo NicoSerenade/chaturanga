@@ -1,5 +1,5 @@
 # built app (./build.sh makes it)
-Chaturanga.app/
+Axedrez.app/
 # Leela and the Maia networks: engine/get-engines.sh builds and downloads them
 engine/bin/
 engine/models/

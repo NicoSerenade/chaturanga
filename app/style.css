@@ -1,4 +1,4 @@
-/* Chaturanga: an indigo night, a sandalwood and rosewood board, a kumkum seal, a temple far away (see STYLE.md) */
+/* Axedrez: an indigo night, a sandalwood and rosewood board, a kumkum seal, a temple far away (see STYLE.md) */
 @font-face { font-family: 'Lora'; font-weight: 400 700; font-display: block; src: url(fonts/lora-latin.woff2) format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'Lora'; font-weight: 400 700; font-display: block; src: url(fonts/lora-latin-ext.woff2) format('woff2');
@@ -37,6 +37,8 @@ kbd { font: 600 11px var(--sans); padding: 1px 5px; border-radius: 4px; border: 
 .horizon { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 30vh; pointer-events: none; }
 .horizon .far { fill: #262d50; }
 .horizon .near { fill: #2d355c; }
+.horizon .army { fill: #4a558a; }
+.horizon .wheel { stroke: #4a558a; }
 
 /* ---------- layout ---------- */
 .shell { position: relative; height: 100%; display: flex; }
@@ -66,9 +68,9 @@ body.panel-open .thinking { right: calc(var(--panel-w) + 14px); }
 
 /* ---------- panel: brand ---------- */
 .brand { display: flex; align-items: center; gap: 14px; padding-right: 30px; }
-/* A round clay seal, as in Gupta times: the emblem above, the name चतुरङ्ग below */
+/* A round clay seal, as in Gupta times: the emblem above, the name below */
 .seal { flex: none; width: 58px; height: 58px; margin: -2px; }
-.seal text { font-family: var(--deva); font-weight: 700; font-size: 12.5px; fill: #fbe6c4; text-anchor: middle; }
+.seal text { font-family: var(--serif); font-weight: 700; font-size: 7.4px; letter-spacing: .06em; fill: #fbe6c4; text-anchor: middle; }
 .brand h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 27px; line-height: 1.1; color: var(--ivory); }
 .label { margin: 2px 0 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
 
@@ -262,3 +264,28 @@ select { padding-right: 26px; -webkit-appearance: none; appearance: none; cursor
     body.panel-open .thinking { right: 52px; }
     body.online.panel-open .clockline { display: flex; }
 }
+
+/* ---------- the story of the game: text above, the whole landscape below ---------- */
+.about { position: fixed; inset: 0; z-index: 8; overflow-y: auto; animation: fade .4s; }
+.about-page { max-width: 1120px; margin: 0 auto; padding: 44px 40px 30vh; display: grid; justify-items: center; gap: 26px; }
+.about header { text-align: center; }
+.about h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 42px; line-height: 1.1; color: var(--ivory); }
+.ages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.ages article { border-top: 1px solid var(--line); padding-top: 14px; }
+.ages p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.ages em { color: var(--turmeric); }
+.ages .native { height: 38px; font-family: var(--deva); font-size: 25px; line-height: 38px; color: var(--turmeric); }
+.ages .native[lang=ca] { font-family: var(--serif); font-size: 23px; }
+.ages h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 21px; color: var(--ivory); }
+.ages .when { min-height: 2.7em; margin: 3px 0 8px; font-size: 12.5px; line-height: 1.35; color: var(--turmeric); opacity: .85; }
+.about-close { position: fixed; top: 16px; right: 20px; padding: 7px 15px; border: 1px solid var(--line); border-radius: 999px; background: var(--page); color: var(--turmeric); font-size: 13.5px; }
+.about-close:hover { background: var(--turmeric); color: var(--deep); }
+.story { justify-self: start; align-self: flex-start; padding: 0; }
+body:not(.about-open) .army { display: none; } /* behind the board only bits of it would peep out */
+.about-open .shell, .about-open .panel-toggle, .about-open .thinking { visibility: hidden; }
+.men { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; }
+.men figure { margin: 0; width: 96px; text-align: center; font-size: 13px; color: var(--ivory); }
+.men img { display: block; width: 62px; height: 62px; margin: 0 auto 2px; }
+.men small { display: block; font-size: 12px; color: var(--soft); }
+@media (max-width: 900px) { .ages { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .about-page { padding: 64px 22px 30vh; } .ages { grid-template-columns: 1fr; gap: 20px; } .ages .when { min-height: 0; }  }

@@ -1,5 +1,5 @@
 // The chess pieces, drawn on a canvas in a 45 × 45 box: carved ivory and ebony with fine inlaid lines, lit softly
-// from the top left. They are the army of chaturanga: foot soldiers, horses, elephants (now the bishops, which keep the tusks), chariots
+// from the top left. They are the army of chaturanga: foot soldiers, horses, elephants (now the bishops), chariots
 // (now the rooks), the minister (now the queen) and the king under his parasol. The board, the panel and the app
 // icon all use these shapes.
 'use strict';
@@ -24,12 +24,14 @@ const PIECE_SHAPES = {
         lines: [FOOT_LINE, 'M12.4 24.1 L13.4 23.6', 'M13.9 18 C14.6 20.4 16.2 22.4 18 23.7', 'M17.4 11.6 C19.4 14.6 19.8 18.6 17.3 22.8', 'M18.9 20.2 C22.6 22.6 26.4 22.4 30.6 20.4', 'M15 32 Q22.8 33.8 31.8 32'],
         dots: [[17, 15.4, 1.1], [17.9, 21.5, 0.8]],
     },
-    3: { // bishop: the slim modern shape, with the two tusks of the elephant it used to be
-        parts: ['M16.2 35.2 C19.6 32.8 20.3 30.4 20 26 L25 26 C24.7 30.4 25.4 32.8 28.8 35.2 Z', FOOT,
-            'M22.5 8.2 C17 12.1 14.7 16.8 15.4 21.4 C15.9 24.6 18.7 26.7 22.5 26.7 C26.3 26.7 29.1 24.6 29.6 21.4 C30.3 16.8 28 12.1 22.5 8.2 Z',
-            oval(22.5, 26.9, 6.9, 1.85), oval(22.5, 6.5, 2.1, 2.1)],
-        tusks: ['M17.5 28.2 C13.7 29.2 11.4 26.8 11 22 C12.7 24.9 14.8 25.8 17.5 25.8 Z', 'M27.5 28.2 C31.3 29.2 33.6 26.8 34 22 C32.3 24.9 30.2 25.8 27.5 25.8 Z'],
-        lines: [FOOT_LINE, 'M26.8 13 L22.7 19', 'M16.8 21.8 Q22.5 24.2 28.2 21.8', 'M19.2 31 Q22.5 32 25.8 31'],
+    3: { // bishop: the elephant, slim, in a pointed cap like the cleft hat of today's bishop
+        parts: ['M16.2 35.2 C17.8 31.6 18.2 28 18 22 L27 22 C26.8 28 27.2 31.6 28.8 35.2 Z', FOOT,
+            'M17.6 13.4 C14 10.6 10.4 12.4 10.2 17.2 C10 21.4 12.4 25 13.2 29.6 C16 28.4 18.2 25.6 18.6 21.6 Z', 'M27.4 13.4 C31 10.6 34.6 12.4 34.8 17.2 C35 21.4 32.6 25 31.8 29.6 C29 28.4 26.8 25.6 26.4 21.6 Z',
+            'M22.5 9.2 C19.2 9.2 16.6 11.6 16.4 15.2 C16.3 18.2 17.6 20.6 18.9 22.6 C20 24.6 20.1 26.8 20.1 29 C20.1 31.4 20 33.2 21.3 34.7 C22.8 36.3 25.8 36 27 34 C27.7 32.7 26.9 31.4 25.7 31.8 C24.9 32.1 24.9 30.6 24.9 29 C24.9 26.8 25 24.6 26.1 22.6 C27.4 20.6 28.7 18.2 28.6 15.2 C28.4 11.6 25.8 9.2 22.5 9.2 Z',
+            'M16.8 12.8 C18 9 21 7.6 22.5 4.6 C24 7.6 27 9 28.2 12.8 Q22.5 15 16.8 12.8 Z', oval(22.5, 4.2, 1.7, 1.7)],
+        tusks: ['M18.7 23.4 C16.9 25.4 15.8 28 16.2 31.2 C18.2 29.8 19.6 27.6 19.8 25.2 Z', 'M26.3 23.4 C28.1 25.4 29.2 28 28.8 31.2 C26.8 29.8 25.4 27.6 25.2 25.2 Z'],
+        lines: ['M12.8 16.4 C12.8 20 14 22.6 14.8 25.6', 'M32.2 16.4 C32.2 20 31 22.6 30.2 25.6', 'M20.7 26.6 Q22.5 27.3 24.3 26.6', 'M20.7 29.2 Q22.5 29.9 24.3 29.2', 'M17.6 11.2 Q22.5 13.2 27.4 11.2'],
+        dots: [[19.4, 18.2, 0.9], [25.6, 18.2, 0.9], [22.5, 17, 0.8]],
     },
     4: { // rook: a tower with the wheel of the war chariot
         parts: ['M14.6 35.2 C16.6 30.4 17 24.8 16.4 18.6 L28.6 18.6 C28 24.8 28.4 30.4 30.4 35.2 Z', FOOT,

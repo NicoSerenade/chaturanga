@@ -42,6 +42,7 @@ The tokens are in `app/style.css` under `:root`.
 
 ## Ancient touches (the complete list; don't add more without asking)
 - The round clay seal next to the name in the panel, as in Gupta times: an elephant above, चतुरङ्ग (chaturanga) below.
+- The line under the name, from the time: "In the likeness of battle" comes from the *Chatrang-namak*, the Persian tale of how the game arrived from India (around the 6th or 7th century): its maker shaped it after a battle.
 - Far away along the bottom of the window, two layers just lighter than the page: hills with a temple, then palms and an elephant.
 - The last-move mark: a small four-petalled flower on the square the piece left, and golden light on the square it reached.
 - The teacher's ideas: a translucent piece with a red edge and a thin arrow, or a red ring around a square.

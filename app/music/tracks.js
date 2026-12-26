@@ -1,13 +1,10 @@
-// Guqin recordings by Charlie Huang, from Wikimedia Commons (credits in README.md).
+// Veena recordings, cut and levelled for the app (where they come from: media-src/music/sources.md; credits in README.md).
 window.TRACKS = [
-    { file: 'liu-shui.m4a', zh: '流水', title: 'Flowing Water', license: 'CC BY 2.5' },
-    { file: 'pingsha-luoyan.m4a', zh: '平沙落雁', title: 'Wild Geese Descending on the Sandbank', license: 'CC BY 2.5' },
-    { file: 'pei-lan.m4a', zh: '佩蘭', title: 'Admiring the Orchid', license: 'CC BY 2.5' },
-    { file: 'kongzi-duyi.m4a', zh: '孔子讀易', title: 'Confucius Reads the Book of Changes', license: 'CC BY 2.5' },
-    { file: 'shenren-chang.m4a', zh: '神人暢', title: 'Harmony Between Gods and Men', license: 'CC BY-SA 2.5' },
-    { file: 'qiu-feng-ci.m4a', zh: '秋風詞', title: 'Ode of the Autumn Wind', license: 'CC BY 2.5' },
-    { file: 'zuiyu-changwan.m4a', zh: '醉漁唱晚', title: 'Evening Song of the Drunken Fisherman', license: 'CC BY-SA 3.0' },
-    { file: 'yangguan-sandie.m4a', zh: '陽關三疊', title: 'Three Refrains on the Yang Pass', license: 'CC BY-SA 3.0' },
-    { file: 'jiu-kuang.m4a', zh: '酒狂', title: 'Drunken Ecstasy', license: 'CC BY 2.5' },
-    { file: 'improvisation-1.m4a', zh: '即興', title: 'Improvisation No. 1', license: 'CC BY-SA 3.0' },
+    { file: 'kiravani-alapana.m4a', deva: 'किरवाणी', title: 'Alapana in Kiravani', by: 'L. Ramakrishnan', license: 'Public domain' },
+    { file: 'kiravani-tanam.m4a', deva: 'किरवाणी', title: 'Tanam in Kiravani', by: 'L. Ramakrishnan', license: 'Public domain' },
+    { file: 'nilotpala.m4a', deva: 'नीलोत्पल', title: 'Lady of the Blue Lotus', by: 'L. Ramakrishnan', license: 'CC0' },
+    { file: 'simhendramadhyama.m4a', deva: 'सिंहेन्द्रमध्यम', title: 'Alapana in Simhendramadhyama', by: 'Veena Kinhal', license: 'Public domain' },
+    { file: 'haratanaya.m4a', deva: 'हरतनय', title: 'Haratanaya Sri, in Nata', by: 'Veena Kinhal', license: 'Public domain' },
+    { file: 'mangala.m4a', deva: 'मङ्गल', title: 'Mangala, the closing blessing', by: 'Veena Kinhal', license: 'CC0' },
+    { file: 'chennai.m4a', deva: 'वीणा', title: 'Veena at home in Chennai', by: 'M. V. N. Murthy', license: 'CC BY 4.0' },
 ];

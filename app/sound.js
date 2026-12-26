@@ -1,4 +1,4 @@
-// Sounds: real Yunzi stones on wood for the pieces, guqin music, and a bamboo grove with birds and a stream.
+// Sounds: real stones on wood for the pieces, veena music, and the birds of an Indian forest by a stream.
 'use strict';
 
 const Sound = (() => {

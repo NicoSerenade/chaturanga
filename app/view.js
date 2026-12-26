@@ -1,7 +1,7 @@
 // Draws the board on a canvas: wood, squares, pieces, arrows and hints. Also turns clicks and drags into squares.
 'use strict';
 
-const INK = '#2a1f18', VERMILION = '#a9481a';
+const KUMKUM = '#b3321f';
 
 function rng(seed) { // mulberry32
     let a = seed >>> 0;
@@ -111,13 +111,13 @@ class BoardView {
         g.scale(this.dpr, this.dpr);
         const S = this.side, rand = rng(15), { cell, m } = this.geometry();
 
-        g.fillStyle = '#dcaa72';
+        g.fillStyle = '#e2b57c'; // sandalwood
         g.fillRect(0, 0, S, S);
         const grain = (count, light, darkA, lightA) => { // long, slightly wavy strokes, lighter and darker than the wood
             for (let k = 0; k < count; k++) {
                 const y0 = rand() * S, amp = 2 + rand() * 7, freq = 0.002 + rand() * 0.006, ph = rand() * 6.28;
                 const dark = rand() < 0.62;
-                g.strokeStyle = dark ? `rgba(${light ? '160, 98, 50' : '58, 26, 14'}, ${darkA + rand() * 0.10})` : `rgba(${light ? '246, 214, 160' : '214, 142, 92'}, ${lightA + rand() * 0.12})`;
+                g.strokeStyle = dark ? `rgba(${light ? '168, 104, 56' : '48, 14, 12'}, ${darkA + rand() * 0.10})` : `rgba(${light ? '250, 220, 168' : '206, 116, 84'}, ${lightA + rand() * 0.12})`;
                 g.lineWidth = 0.5 + rand() * (rand() < 0.15 ? 4 : 1.4);
                 g.beginPath();
                 for (let x = -10; x <= S + 10; x += 8) {
@@ -129,17 +129,24 @@ class BoardView {
         };
         grain(150, true, 0.05, 0.08);
 
-        // the dark squares: a darker wood let into the board, with its own grain
+        // the dark squares: rosewood let into the sandalwood, with its own grain
         g.save();
         g.beginPath();
         for (let j = 0; j < 64; j++) if (((j >> 3) + j) % 2) g.rect(m + (j % 8) * cell, m + (j >> 3) * cell, cell, cell);
         g.clip();
-        g.fillStyle = '#9b6039';
+        g.fillStyle = '#93492f'; // rosewood
         g.fillRect(0, 0, S, S);
         grain(130, false, 0.05, 0.05);
         g.restore();
 
         const lw = Math.max(1, S / 700);
+        // Faint crosses on the marked squares of the ashtapada, the older Indian board that chaturanga was played on
+        for (const j of [0, 3, 4, 7, 24, 27, 28, 31, 32, 35, 36, 39, 56, 59, 60, 63]) {
+            const x = m + (j % 8) * cell, y = m + (j >> 3) * cell, e = cell * 0.13;
+            g.strokeStyle = ((j >> 3) + j) % 2 ? 'rgba(246, 206, 140, 0.26)' : 'rgba(120, 48, 24, 0.24)';
+            g.lineWidth = lw * 1.1;
+            g.beginPath(); g.moveTo(x + e, y + e); g.lineTo(x + cell - e, y + cell - e); g.moveTo(x + cell - e, y + e); g.lineTo(x + e, y + cell - e); g.stroke();
+        }
         g.strokeStyle = 'rgba(42, 31, 24, 0.86)';
         g.lineWidth = lw * 1.7;
         g.strokeRect(m, m, cell * 8, cell * 8);
@@ -150,7 +157,8 @@ class BoardView {
         g.stroke();
 
         if (this.coords) {
-            g.fillStyle = 'rgba(74, 36, 22, 0.72)';
+            for (const x of [m / 2, S - m / 2]) for (const y of [m / 2, S - m / 2]) this.flower(g, x, y, m * 0.34, 8, 'rgba(147, 58, 34, 0.75)');
+            g.fillStyle = 'rgba(84, 34, 20, 0.78)';
             g.font = `500 ${Math.max(9, cell * 0.185)}px Lora, Georgia, serif`;
             g.textAlign = 'center'; g.textBaseline = 'middle';
             for (let k = 0; k < 8; k++) {
@@ -169,7 +177,7 @@ class BoardView {
         g.save();
         g.globalAlpha = o.alpha == null ? 1 : o.alpha;
         if (!o.ghost) { // a soft shadow at its foot
-            g.fillStyle = `rgba(37, 17, 16, ${o.lifted ? 0.22 : 0.32})`;
+            g.fillStyle = `rgba(34, 14, 10, ${o.lifted ? 0.22 : 0.32})`;
             g.beginPath(); g.ellipse(cx + size * (o.lifted ? 0.10 : 0.05), cy + size * (o.lifted ? 0.47 : 0.385), size * (type === PAWN ? 0.26 : 0.32), size * 0.075, 0, 0, 7); g.fill();
         }
         g.drawImage(pieceSprite(type, color, px, o.edge), cx - size / 2, cy - size / 2 - (o.lifted ? size * 0.05 : 0), size, size);
@@ -196,18 +204,16 @@ class BoardView {
         g.restore();
     }
 
-    // One brush dot (丶), a small teardrop
-    brush(g, x, y, len, style) {
-        const R = len * 0.3, hx = len / 2 - R;
+    // A small open flower: eight petals at the corners of the board, four where a piece stood
+    flower(g, x, y, r, petals, style) {
         g.save();
-        g.translate(x, y); g.rotate(0.7);
-        g.fillStyle = style;
-        g.beginPath();
-        g.moveTo(-len / 2, -R * 0.1);
-        g.quadraticCurveTo(-len * 0.05, -R * 1.15, hx, -R);
-        g.arc(hx, 0, R, -Math.PI / 2, Math.PI / 2);
-        g.quadraticCurveTo(-len * 0.1, R * 0.55, -len / 2, -R * 0.1);
-        g.closePath(); g.fill();
+        g.translate(x, y); g.fillStyle = style;
+        const w = r * (petals > 4 ? 0.30 : 0.42);
+        for (let k = 0; k < petals; k++) {
+            g.rotate(2 * Math.PI / petals);
+            g.beginPath(); g.moveTo(0, -r * 0.24); g.quadraticCurveTo(w, -r * 0.62, 0, -r); g.quadraticCurveTo(-w, -r * 0.62, 0, -r * 0.24); g.fill();
+        }
+        g.beginPath(); g.arc(0, 0, r * 0.15, 0, 7); g.fill();
         g.restore();
     }
 
@@ -224,17 +230,17 @@ class BoardView {
         const { cell } = this.geometry(), L = this.layers, grid = pos.grid;
         const wash = (i, style) => { const [x, y] = this.corner(i); g.fillStyle = style; g.fillRect(x, y, cell, cell); };
 
-        // The last move: golden light where the piece landed, one brush dot where it stood
+        // The last move: golden light where the piece landed, a small flower where it stood
         if (L.last) {
-            wash(L.last.to, ((L.last.to >> 3) + L.last.to) % 2 ? 'rgba(236, 158, 52, 0.50)' : 'rgba(255, 210, 96, 0.55)');
-            if (L.last.from >= 0 && !grid[L.last.from]) this.brush(g, ...this.xy(L.last.from), cell * 0.22, 'rgba(42, 31, 24, 0.62)');
+            wash(L.last.to, ((L.last.to >> 3) + L.last.to) % 2 ? 'rgba(240, 160, 40, 0.52)' : 'rgba(255, 200, 70, 0.58)');
+            if (L.last.from >= 0 && !grid[L.last.from]) this.flower(g, ...this.xy(L.last.from), cell * 0.2, 4, ((L.last.from >> 3) + L.last.from) % 2 ? 'rgba(250, 214, 140, 0.85)' : 'rgba(120, 40, 24, 0.75)');
         }
         if (L.check >= 0) {
             const [x, y] = this.xy(L.check), glow = g.createRadialGradient(x, y, cell * 0.12, x, y, cell * 0.62);
-            glow.addColorStop(0, 'rgba(169, 72, 26, 0.95)'); glow.addColorStop(1, 'rgba(169, 72, 26, 0)');
+            glow.addColorStop(0, 'rgba(190, 40, 24, 0.95)'); glow.addColorStop(1, 'rgba(190, 40, 24, 0)');
             wash(L.check, glow);
         }
-        if (L.sel >= 0) wash(L.sel, 'rgba(201, 98, 47, 0.42)');
+        if (L.sel >= 0) wash(L.sel, 'rgba(217, 119, 43, 0.50)');
 
         this.anim = this.anim.filter(a => now - a.t < a.d);
         const moving = new Map(this.anim.filter(a => a.kind !== 'out').map(a => [a.i, a]));
@@ -255,7 +261,7 @@ class BoardView {
             const o = L.control[i];
             if (!o) continue;
             const s = cell * Math.min(0.27, 0.12 + Math.abs(o) * 0.05), [cx, cy] = this.corner(i), x = cx + cell * 0.18, y = cy + cell * 0.18;
-            g.fillStyle = o > 0 ? 'rgba(251, 241, 228, 0.92)' : 'rgba(35, 24, 20, 0.85)';
+            g.fillStyle = o > 0 ? 'rgba(251, 241, 228, 0.92)' : 'rgba(28, 18, 14, 0.85)';
             g.beginPath(); g.roundRect(x - s / 2, y - s / 2, s, s, s * 0.22); g.fill();
             if (o > 0) { g.strokeStyle = 'rgba(42, 31, 24, 0.55)'; g.lineWidth = 1; g.stroke(); }
         }
@@ -268,20 +274,20 @@ class BoardView {
             else { g.fillStyle = 'rgba(42, 31, 24, 0.55)'; g.arc(x, y, cell * (this.hover === t.i ? 0.15 : 0.105), 0, 7); g.fill(); }
         }
 
-        // The teacher's moves and rings, always edged in vermilion
+        // The teacher's moves and rings, always edged in kumkum red
         for (const t of L.teach || []) {
             const thin = Math.max(1.8, cell * 0.032);
-            if (t.from == null) { const [x, y] = this.xy(t.to); g.strokeStyle = VERMILION; g.lineWidth = thin * 1.5; g.beginPath(); g.arc(x, y, cell * 0.43, 0, 7); g.stroke(); continue; }
+            if (t.from == null) { const [x, y] = this.xy(t.to); g.strokeStyle = KUMKUM; g.lineWidth = thin * 1.5; g.beginPath(); g.arc(x, y, cell * 0.43, 0, 7); g.stroke(); continue; }
             if (!grid[t.from]) continue;
-            this.arrow(g, t.from, t.to, thin * 1.7, VERMILION, 0.4);
-            this.piece(g, grid[t.from], ...this.xy(t.to), { alpha: 0.62, ghost: true, edge: VERMILION });
+            this.arrow(g, t.from, t.to, thin * 1.7, KUMKUM, 0.4);
+            this.piece(g, grid[t.from], ...this.xy(t.to), { alpha: 0.62, ghost: true, edge: KUMKUM });
         }
 
         // The better move, after a real mistake
         if (L.better) {
             const [x, y] = this.xy(L.better.to), w = Math.max(1.6, cell * 0.035);
-            this.arrow(g, L.better.from, L.better.to, w, VERMILION, 0.42, [0.08, 0.07]);
-            g.strokeStyle = VERMILION; g.lineWidth = w;
+            this.arrow(g, L.better.from, L.better.to, w, KUMKUM, 0.42, [0.08, 0.07]);
+            g.strokeStyle = KUMKUM; g.lineWidth = w;
             g.beginPath(); // dash by dash: Safari's engine ignores setLineDash on arcs
             for (let d = 0, r = cell * 0.42, step = Math.PI / 9; d < 18; d++) { g.moveTo(x + Math.cos(d * step) * r, y + Math.sin(d * step) * r); g.arc(x, y, r, d * step, (d + 0.55) * step); }
             g.stroke();
@@ -289,15 +295,15 @@ class BoardView {
 
         if (L.hints) {
             const last = L.hints.length - 1, used = new Set();
-            for (let j = last; j >= 0; j--) { const h = L.hints[j]; this.arrow(g, h.from, h.to, cell * (h.best ? 0.15 : 0.11), h.best ? 'rgba(201, 98, 47, 0.88)' : 'rgba(251, 214, 180, 0.80)', 0.16); }
+            for (let j = last; j >= 0; j--) { const h = L.hints[j]; this.arrow(g, h.from, h.to, cell * (h.best ? 0.15 : 0.11), h.best ? 'rgba(43, 53, 112, 0.90)' : 'rgba(250, 226, 176, 0.82)', 0.16); }
             L.hints.forEach(h => { // what each one is worth, on the square it goes to (or on its way, if two go to the same one)
                 const [x1, y1] = this.xy(h.from), [x2, y2] = this.xy(h.to), t = used.has(h.to) ? 0.5 : 1, r = cell * 0.24;
                 used.add(h.to);
                 const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
-                g.fillStyle = h.best ? '#c9622f' : '#e8a77e';
+                g.fillStyle = h.best ? '#2b3570' : '#f0c983';
                 g.beginPath(); g.roundRect(x - r * 1.45, y - r * 0.78, r * 2.9, r * 1.56, r * 0.78); g.fill();
                 g.strokeStyle = 'rgba(42, 31, 24, 0.6)'; g.lineWidth = 1; g.stroke();
-                g.fillStyle = h.best ? '#fbf1e4' : '#46261a';
+                g.fillStyle = h.best ? '#fbf1dd' : '#46261a';
                 g.font = `600 ${r * (h.text.length > 4 ? 0.86 : 1)}px Lora, Georgia, serif`;
                 g.textAlign = 'center'; g.textBaseline = 'middle';
                 g.fillText(h.text, x, y + r * 0.06);

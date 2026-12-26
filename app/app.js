@@ -1,4 +1,4 @@
-// Shatranj: the board, offline against Maia (which plays like a person of the chosen rating) or Stockfish.
+// Chaturanga: the board, offline against Maia (which plays like a person of the chosen rating) or Stockfish.
 // The online room (online.js) and the free board (study.js) share the board, the panel and the drawing.
 'use strict';
 
@@ -605,7 +605,7 @@ function renderSoundPanel() {
     $('natureVol').value = Math.round(S.natureVol * 100);
     $('musicVol').disabled = !S.music; $('natureVol').disabled = !S.nature;
     const t = Sound.current();
-    $('nowPlaying').innerHTML = S.music && t ? `<span class="zh">${esc(t.zh)}</span> ${esc(t.title)}` : '';
+    $('nowPlaying').innerHTML = S.music && t ? `<span class="deva">${esc(t.deva)}</span> ${esc(t.title)}` : '';
     $('nextTrack').disabled = !S.music;
 }
 

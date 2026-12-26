@@ -1,25 +1,37 @@
-# Shatranj
+# Chaturanga
 
-A quiet chess board for the Mac, sibling of Weiqi (the Go board), with three modes:
+A quiet chess board for the Mac, with the look and the music of ancient India, where chess was born. It is the sibling of Weiqi (the Go board, from ancient China) and has three modes:
 - **Alone** (offline): you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed.
 - **With friends** (online): the app opens a room on this Mac. Each link lets one person in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher. Only teachers have Stockfish; the players get no help at all.
 - **Free board** (offline): an empty board to try things on. You set up any position, move by the rules, and Stockfish gives hints for it.
 
-*Shatranj* is the old name of chess, still used in Persian, Arabic and Hindi; the Spanish *ajedrez* comes from it. (Apple's own chess app is already called "Chess".)
+*Chaturanga* (चतुरङ्ग, "four limbs") is the first known name of chess, from India around the 6th century. The four limbs are those of an army: foot soldiers, horses, elephants and chariots. The rules here are today's. (Until December 2026 the app was called Shatranj.)
+
+## The pieces
+They move as in any chess set; only their shape is older.
+
+| Today | Here |
+| --- | --- |
+| King | A tall crown under the royal parasol |
+| Queen | The king's minister: a lotus crown |
+| Rook | A tower with the wheel of the war chariot |
+| Bishop | The elephant |
+| Knight | The horse |
+| Pawn | A foot soldier in a small turban |
 
 ## Open it
-- Applications → **Shatranj**. To keep it in the Dock: right-click its icon while it's open → Options → Keep in Dock.
-- Or press ⌘Space, type "Shatranj", Enter.
+- Applications → **Chaturanga**. To keep it in the Dock: right-click its icon while it's open → Options → Keep in Dock.
+- Or press ⌘Space, type "Chaturanga", Enter.
 
 ## Using it
 - Drag a piece, or click it and then click a square. Dots show where it can go. Your game is saved; it comes back when you reopen the app.
 - **S** (or the small icon top right, or Esc) shows or hides the panel. Hidden, you see only the board.
-- **H** hint: the moves that matter now, each with what your position would be worth after it, in pawns (+1.2), or `#3` for mate in three. The darkest is Stockfish's first choice; moves that give up more than 5% of your winning chances stay hidden (`HINT_RANGE` in `app/app.js`).
+- **H** hint: the moves that matter now, each with what your position would be worth after it, in pawns (+1.2), or `#3` for mate in three. The indigo one is Stockfish's first choice; moves that give up more than 5% of your winning chances stay hidden (`HINT_RANGE` in `app/app.js`).
 - **U** or ⌘Z undo · **F** or ⌘T turn the board around · **T** who holds each square · ⇧⌘D offer a draw · ⌘N new game.
 - The opponent's level changes at once, even mid-game. Colour and odds apply when you start a new game. With odds, White starts without a pawn, a knight, a rook or the queen.
 - The computer accepts a draw only after move 15, when its position isn't better.
-- **M** mutes or brings back the music and the bamboo grove · **N** next guqin piece. Volumes are in the panel's Sound section.
-- A dashed vermilion line and ring appear only after a real mistake (10% or more of your winning chances), on the move that was better.
+- **M** mutes or brings back the music and the forest birds · **N** next veena piece. Volumes are in the panel's Sound section.
+- A dashed red line and ring appear only after a real mistake (10% or more of your winning chances), on the move that was better.
 - "Who holds each square" counts attackers by the rules, without an engine. Pieces under attack that nobody protects look faded.
 
 ## The opponents
@@ -37,7 +49,7 @@ A quiet chess board for the Mac, sibling of Weiqi (the Go board), with three mod
 
 ## Alone, with teachers watching
 1. While you play the computer: panel → **Teacher** → **Invite a teacher**. After 10 to 30 seconds, **Copy a link** and send it. Each click makes a new link, for one more teacher. Your game goes on as it was.
-2. Teachers open it in a browser, see every move, undo and new game, and show ideas on your board: a moved piece (translucent, with an arrow) or a ring around a square, in vermilion. They vanish when a real move is played.
+2. Teachers open it in a browser, see every move, undo and new game, and show ideas on your board: a moved piece (translucent, with an arrow) or a ring around a square, in red. They vanish when a real move is played.
 3. Teachers see Stockfish's feedback on your moves and can ask for hints; those hints don't show on your board.
 4. **Stop sharing**, opening a room with friends, or quitting the app ends the links. The game stays on your Mac.
 
@@ -56,36 +68,37 @@ How it works: a small server (`server/server.mjs`, Node) listens only on this Ma
 
 ## What's in this folder
 - `app/`: the board itself (HTML, CSS, JavaScript). `rules.js` has the rules, `pieces.js` draws the pieces, `view.js` the board, `app.js` runs the game, `engine.js` talks to the engines.
-- `app/study.js`: the free board; `app/online.js`: the "With friends" mode; `app/sound.js`: pieces, music and ambience; `app/music/`: 10 guqin pieces; `app/sounds/`: clicks and the bamboo grove.
+- `app/study.js`: the free board; `app/online.js`: the "With friends" mode; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
 - `server/server.mjs`: the room server (rules, people and roles, single-use links, clocks).
 - `test/`: tests of the rules, the engines' answers and the room.
 - `mac/`: the Mac window (`main.swift`) and the icon (`icon.png`, drawn by `icon.html` with `draw-icon.sh`).
 - `engine/get-engines.sh`: builds Leela (`lc0`, which runs Maia) and downloads the nine Maia networks. Both stay out of git and travel inside the app.
-- `media-src/`: where the original music came from.
+- `media-src/music/sources.md`: where the music and the forest came from, and which part is used.
 - `STYLE.md`: the look and sound; `CLAUDE.md`: rules for Claude when working here.
-- `build.sh`: builds `Shatranj.app`.
+- `build.sh`: builds `Chaturanga.app`.
 
-The folder works from anywhere. It is its own private GitHub repository (`NicoSerenade/shatranj`), separate from Weiqi.
+The folder works from anywhere. It is its own private GitHub repository (`NicoSerenade/chaturanga`), separate from Weiqi.
 
 ## After changing something
 ```
 node --test test/*.test.mjs
 ./build.sh --install
 ```
-This builds `Shatranj.app` and replaces the one in Applications (quit Shatranj first, or the script closes it).
+This builds `Chaturanga.app` and replaces the one in Applications (quit Chaturanga first, or the script closes it). The game, the free board and the settings stay: they are kept by the bundle id, `com.nicoserenade.shatranj`, which is still the app's first name on purpose.
 
 ## On a new Mac
-1. `gh repo clone NicoSerenade/shatranj`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for "With friends".
+1. `gh repo clone NicoSerenade/chaturanga`, then `brew install stockfish node cloudflared` (the app looks for them in `/opt/homebrew/bin`). Node and cloudflared are only needed for "With friends".
 2. Xcode or its command line tools (`xcode-select --install`).
 3. `engine/get-engines.sh` (about a minute), then `./build.sh --install`.
 
 ## Notes
+- The music: no sound survives from the 6th century. The veena is the closest living link: the emperor Samudragupta, two centuries before the first mentions of chess, had himself shown playing an early one on his coins. Today's veena is a later instrument, and these pieces are Carnatic music, the classical tradition of South India.
 - Speed: Stockfish thinks 0.7 seconds after each move and 2.5 for a hint. Change `THINK` in `app/app.js` if you want it faster or deeper.
 - If Stockfish stops, the status line says so; press R to start it again. If Maia can't start, Stockfish plays its levels at reduced strength (never below 1320).
 
 ## Credits
-- Guqin recordings: Charlie Huang, via Wikimedia Commons (CC BY 2.5 / CC BY-SA 2.5 / 3.0). Shown in the app's panel; keep the attribution if the app is ever shared.
+- Veena: L. Ramakrishnan and Veena Kinhal, via the Internet Archive (public domain / CC0), and M. V. N. Murthy, recorded by Xavier Serra, Freesound 125655 (CC BY 4.0). Shown in the app's panel; keep the attribution if the app is ever shared.
+- Forest birds: "kerala-5" by Xavier Serra, Freesound 320511 (CC BY 4.0), over a stream from "OshoNisargaBirdSong" by niyambhushan, Freesound 23537 (CC BY 3.0). Both were edited.
 - Piece clicks: "Yunzi go stone on shin-kaya board" by billhails2, Freesound 588317 (CC0).
-- Bamboo grove: "Birds, wind through bamboo and a little waterstream" by tomasloos, Freesound 843520 (CC0).
 - Stockfish, by the Stockfish developers (GPL-3.0). Leela Chess Zero, by the LCZero authors (GPL-3.0). Maia, by the Computational Social Science Lab, University of Toronto (GPL-3.0).
 - The pieces and the icon were drawn for this app.

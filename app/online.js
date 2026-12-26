@@ -1,4 +1,4 @@
-// Shatranj online: a room on this Mac (host) that friends join from a link in their browser.
+// Chaturanga online: a room on this Mac (host) that friends join from a link in their browser.
 // Every link lets one person in. Inside, each one chooses White, Black or teacher, and can change without leaving.
 // Or the host plays the computer alone, as always, and teachers watch from a link ("sharing"):
 // the game stays on this Mac, and the room only mirrors it.
@@ -198,7 +198,7 @@ const Online = (() => {
         const names = here.map(p => p.name).join(', ');
         $('teacherNote').textContent = !on ? 'A teacher opens a link, watches this game with Stockfish and shows you moves on the board. You can invite up to five.'
             : O.status === 'error' ? (/stopped/.test(O.why) ? 'The link stopped working. Stop sharing and invite again.' : errorText(O.why))
-            : here.length ? 'Moves and rings in vermilion are theirs. They vanish when a real move is played.'
+            : here.length ? 'Moves and rings in red are theirs. They vanish when a real move is played.'
             : left ? 'Your teacher left. The same browser can come back, or copy a new link.'
             : 'Each link lets one teacher in. You can keep playing meanwhile.';
         $('teacherLink').hidden = !on || O.status === 'error';

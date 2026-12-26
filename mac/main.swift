@@ -1,4 +1,4 @@
-// Shatranj: a Mac window around the board (web/index.html) that runs the chess engines and passes messages both ways.
+// Chaturanga: a Mac window around the board (web/index.html) that runs the chess engines and passes messages both ways.
 import Cocoa
 import WebKit
 import Security
@@ -125,7 +125,7 @@ final class EngineBridge: NSObject, WKScriptMessageHandler {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: node)
         p.arguments = [resources.appendingPathComponent("server/server.mjs").path]
-        p.environment = ["SHATRANJ_WEB": resources.appendingPathComponent("web").path, "SHATRANJ_HOST_SECRET": secret, "PATH": "/usr/bin:/bin"]
+        p.environment = ["CHATURANGA_WEB": resources.appendingPathComponent("web").path, "CHATURANGA_HOST_SECRET": secret, "PATH": "/usr/bin:/bin"]
         let inP = Pipe(), outP = Pipe(), errP = Pipe()
         p.standardInput = inP; p.standardOutput = outP; p.standardError = errP
         outP.fileHandleForReading.readabilityHandler = { [weak self] h in
@@ -289,15 +289,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1220, height: 840),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Shatranj"
+        window.title = "Chaturanga"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = NSColor(srgbRed: 0x38 / 255.0, green: 0x1c / 255.0, blue: 0x19 / 255.0, alpha: 1)
+        window.backgroundColor = NSColor(srgbRed: 0x1f / 255.0, green: 0x25 / 255.0, blue: 0x42 / 255.0, alpha: 1)
         window.appearance = NSAppearance(named: .darkAqua)
         window.minSize = NSSize(width: 620, height: 560)
         window.contentView = webView
         window.center()
-        if snapshotPath == nil { window.setFrameAutosaveName("ShatranjMain") }
+        if snapshotPath == nil { window.setFrameAutosaveName("ShatranjMain") } // the app's first name: keeps the window where it was
         window.makeKeyAndOrderFront(nil)
 
         let web = resources.appendingPathComponent("web")
@@ -348,14 +348,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         }
 
         let appMenu = NSMenu()
-        appMenu.addItem(item("About Shatranj", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""))
+        appMenu.addItem(item("About Chaturanga", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Settings…", #selector(toggleSettings), ",", target: self))
         appMenu.addItem(.separator())
-        appMenu.addItem(item("Hide Shatranj", #selector(NSApplication.hide(_:)), "h"))
+        appMenu.addItem(item("Hide Chaturanga", #selector(NSApplication.hide(_:)), "h"))
         appMenu.addItem(item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         appMenu.addItem(.separator())
-        appMenu.addItem(item("Quit Shatranj", #selector(NSApplication.terminate(_:)), "q"))
+        appMenu.addItem(item("Quit Chaturanga", #selector(NSApplication.terminate(_:)), "q"))
         let appItem = NSMenuItem(); appItem.submenu = appMenu; main.addItem(appItem)
 
         let gameMenu = NSMenu(title: "Game")

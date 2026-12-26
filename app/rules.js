@@ -8,8 +8,9 @@ const PIECE_LETTERS = ' PNBRQK';
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const EMPTY_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 const colorOf = c => (c === 'B' ? BLACK : WHITE);
-const letterOf = s => (s === BLACK ? 'B' : 'W');
-const sideName = c => (c === 'B' || c === BLACK ? 'Black' : 'White');
+// Both take a side (1, -1) or any piece (-2 is a black knight)
+const letterOf = s => (s < 0 ? 'B' : 'W');
+const sideName = c => (c === 'B' || c < 0 ? 'Black' : 'White');
 
 const DIAGONALS = [[-1, -1], [-1, 1], [1, -1], [1, 1]], STRAIGHTS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const JUMPS = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];

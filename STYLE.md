@@ -1,6 +1,6 @@
-# Shatranj style
+# Chaturanga style
 
-The same look as Weiqi, the Go app: the two should feel like one pair. The feeling: playing chess under a tree in ancient China, on a warm evening. It should be quiet, warm and a little poetic, and never a theme park. One or two ancient touches per screen are enough. When in doubt, take one out.
+The feeling: playing chess on a warm night in ancient India, around the time the game was born (the Gupta age, 4th to 6th centuries; the painted caves of Ajanta). It is the sibling of Weiqi, the Go app: same layout, same quiet, but each app belongs to the culture its game comes from. Nothing Chinese here: no guqin, no ink mountains, no Chinese characters. It should be quiet, warm and a little poetic, and never a theme park. When in doubt, take one thing out.
 
 ## Colours
 The tokens are in `app/style.css` under `:root`.
@@ -9,47 +9,45 @@ The tokens are in `app/style.css` under `:root`.
 
 | Use | Colour |
 | --- | --- |
-| Page: wine-coffee (never black) | `#381c19` |
-| Panel | `#2b1512` |
-| Deepest shade: the board's flat offset shadow, dark buttons | `#251110` |
-| Main text and icons: peach | `#e8a77e` |
-| Titles and the status line: ivory | `#fbf1e4` |
-| Quiet text: soft tan | `#c9a487` |
-| Thin dividers | `rgba(232,167,126,.18)` |
+| Page: indigo night, the dye India gave the world | `#1f2542` |
+| Panel | `#181d37` |
+| Deepest shade: the board's flat offset shadow, dark buttons | `#12162b` |
+| Main text and icons: turmeric | `#ebba6c` |
+| Titles and the status line: ivory | `#fbf1dd` |
+| Quiet text: sand | `#b8ab96` |
+| Thin dividers | `rgba(235,186,108,.18)` |
 
 **Accents** (use them sparingly):
 
 | Use | Colour |
 | --- | --- |
-| Terracotta: active controls | `#c9622f` |
-| Vermilion: the seal, the teacher's ideas, the better move, a king in check | `#a9481a` |
-| Coffee | `#8a4f32` |
-| Ink: the board's lines, outline and dots | `#2a1f18` |
+| Saffron: active controls, the chosen square | `#d9772b` |
+| Kumkum red: the seal, the teacher's ideas, the better move, a king in check | `#b3321f` |
+| Rosewood: the flat block behind buttons | `#93492f` |
+| Indigo `#2b3570`: the first hint, on the wood | |
 
 **The board:**
-- Honey kaya wood with soft straight grain; the dark squares are a darker wood (`#9b6039`) let into it, with their own grain.
-- Thin ink lines, and a stronger one around the 64 squares. Coordinates on the wooden margin, on all four sides.
-- A 2 px ink border and a flat offset shadow in `#251110`. No blur.
+- Pale sandalwood (`#e2b57c`) with soft straight grain; the dark squares are rosewood (`#93492f`) let into it, with their own grain.
+- Faint crosses on the sixteen marked squares of the *ashtapada*, the older Indian board that chaturanga was played on.
+- Thin dark lines, and a stronger one around the 64 squares. Coordinates on the wooden margin, on all four sides, with a small eight-petalled flower at each corner.
+- A 2 px dark border and a flat offset shadow. No blur.
 
-**The pieces** (`app/pieces.js`) are turned slate and porcelain, the materials of the Yunzi stones: matte and rounded, softly lit from the top left, with a faint warm bounce light from the wood.
-- Black is deep slate (`#5a5047` to `#120e0c`), never pure black with a bright highlight.
-- White is warm porcelain (`#fffdf6` to `#d3bf9e`).
-- Classic Staunton shapes, readable at a glance, with a few fine cut lines and a soft shadow at the foot.
+**The pieces** (`app/pieces.js`) are carved ivory with fine red lines, and ebony with fine gold ones, matte and softly lit from the top left. They are the army of chaturanga: see the table in `README.md`. Each must be readable at a glance at 40 px, so keep every silhouette different: the elephant from the front, the horse from the side.
 
 ## Type
 - **Lora** for titles, the status line and numbers. Weights 400 to 700.
 - **Hanken Grotesk** for everything else.
 - Both are bundled in `app/fonts/`. The app works offline, so never load web fonts.
-- **Chinese characters** (the seal, music titles) use Songti (`'Songti TC','Songti SC','STSong'`), and only as small accents beside the English, never instead of it.
+- **Devanagari** (the seal, music titles) uses the Mac's Devanagari Sangam MN, and only as small accents beside the English, never instead of it.
 
 ## Ancient touches (the complete list; don't add more without asking)
-- The vermilion seal next to the name in the panel: 國際象棋 (chess), read in columns from the right.
-- Faint ink mountains along the bottom of the window, two layers just lighter than the page.
-- The last-move mark: a single brush dot (丶) in ink on the square the piece left, and golden light on the square it reached.
-- The teacher's ideas: a translucent piece with a vermilion edge and a thin arrow, or a vermilion ring around a square.
-- The better move: a dashed vermilion line and ring, only after mistakes of 10% or more of the winning chances.
-- **Hints** are arrows with their worth in a small tag: terracotta for the first choice, peach for the others.
-- **Sound:** real stones on wood for the pieces, at a modest volume; guqin music; an optional bamboo-grove background (wind, birds, a stream). Nothing synthetic or metallic.
+- The round clay seal next to the name in the panel, as in Gupta times: an elephant above, चतुरङ्ग (chaturanga) below.
+- Far away along the bottom of the window, two layers just lighter than the page: hills with a temple, then palms and an elephant.
+- The last-move mark: a small four-petalled flower on the square the piece left, and golden light on the square it reached.
+- The teacher's ideas: a translucent piece with a red edge and a thin arrow, or a red ring around a square.
+- The better move: a dashed red line and ring, only after mistakes of 10% or more of the winning chances.
+- **Hints** are arrows with their worth in a small tag: indigo for the first choice, pale turmeric for the others.
+- **Sound:** real stones on wood for the pieces (the same as Weiqi's), at a modest volume; veena music, mostly slow and solo; an optional background of forest birds over a stream. Nothing synthetic or metallic.
 
 ## Layout and motion
 - The board comes first. The panel slides away completely ("board only"), and then even the status line hides unless it has something to say.
@@ -59,9 +57,9 @@ The tokens are in `app/style.css` under `:root`.
 
 ## App icon
 `mac/icon.html` draws the icon in a canvas, and the result is saved as `mac/icon.png`:
-- a rounded tile of dark wine lacquer with a soft gloss at the top;
-- a round "moon gate" with a bronze-wood rim, opening onto an inlaid board;
-- two polished pieces from the board, a slate knight and a porcelain king;
-- a small vermilion seal 象 (xiàng, elephant: the heart of 國際象棋, "chess") over the lower right.
+- a rounded tile of indigo lacquer with a soft gloss at the top;
+- a gilded horseshoe arch with a line of beads, like the arches carved over the Ajanta caves, opening onto an inlaid board;
+- two pieces from the board, an ebony elephant and an ivory king under his parasol;
+- a small round red seal with च (cha), the first letter of चतुरङ्ग, over the lower right.
 
 Unlike the interface, the icon may shine. It is meant to look like a precious object.

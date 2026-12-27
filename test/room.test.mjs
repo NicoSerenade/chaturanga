@@ -185,6 +185,30 @@ test('people and the computer change places', async t => {
     host.send({ t: 'ai-seat', role: 'W' }); host.send({ t: 'ai-name', name: 'Stockfish' });
     await host.until(s => s.ai === 'W' && s.seats.W.name === 'Stockfish', 'it takes the empty seat');
 });
+const VIEW = { moves: [{ v: 'e2e4', cp: 0.3, mate: null, win: 0.53 }], cp: 0.3, mate: null, win: 0.53, depth: 12 };
+test('Stockfish\'s view of a game goes to everyone, but only once it is over', async t => {
+    const { host, invite } = await room(t, { moves: [{ v: 'e2e4' }, { v: 'e7e5' }] });
+    const friend = await invite('B');
+    friend.send({ t: 'review-ask', k: 1 });
+    host.send({ t: 'review-look', k: 1, number: host.state.number, data: VIEW }); await sleep(60);
+    assert.equal(host.last('review-ask'), undefined, 'not while playing');
+    assert.equal(friend.last('review-look'), undefined, 'not while playing');
+    host.send({ t: 'resign' });
+    await friend.until(s => s.game.over, 'over');
+    friend.send({ t: 'review-ask', k: 1 });
+    await host.until((s, x) => x.last('review-ask').k === 1, 'asked');
+    friend.send({ t: 'review-look', k: 1, number: host.state.number, data: VIEW }); await sleep(60);
+    assert.equal(friend.last('review-look'), undefined, 'only the host answers');
+    host.send({ t: 'review-look', k: 1, number: host.state.number, data: VIEW });
+    await friend.until((s, x) => x.last('review-look').data.moves.length === 1, 'answered');
+    friend.send({ t: 'review-ask', k: 1 });
+    await friend.until((s, x) => x.log.filter(m => m.t === 'review-look').length === 2, 'known already');
+    assert.equal(host.log.filter(m => m.t === 'review-ask').length, 1);
+    host.send({ t: 'rematch' });
+    await friend.until(s => !s.game.over, 'next game');
+    host.send({ t: 'review-look', k: 0, number: host.state.number - 1, data: VIEW }); friend.send({ t: 'review-ask', k: 0 }); await sleep(60);
+    assert.equal(friend.log.filter(m => m.t === 'review-look').length, 2, 'closed again');
+});
 test('only the board is served', async t => {
     const { port } = await room(t);
     const get = p => fetch(`http://127.0.0.1:${port}${p}`).then(r => r.status);

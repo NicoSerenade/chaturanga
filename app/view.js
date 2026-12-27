@@ -297,7 +297,7 @@ class BoardView {
 
         if (L.hints) {
             const last = L.hints.length - 1, used = new Set();
-            for (let j = last; j >= 0; j--) { const h = L.hints[j]; this.arrow(g, h.from, h.to, cell * (h.best ? 0.15 : 0.11), h.best ? 'rgba(43, 53, 112, 0.90)' : 'rgba(250, 226, 176, 0.82)', 0.16); }
+            for (let j = last; j >= 0; j--) { const h = L.hints[j]; this.arrow(g, h.from, h.to, cell * (h.best ? 0.15 : 0.11), h.best ? 'rgba(43, 53, 112, 0.90)' : h.played ? 'rgba(26, 18, 16, 0.85)' : 'rgba(250, 226, 176, 0.82)', 0.16); }
             L.hints.forEach(h => { // what each one is worth, on the square it goes to (or on its way, if two go to the same one)
                 const [x1, y1] = this.xy(h.from), [x2, y2] = this.xy(h.to), t = used.has(h.to) ? 0.5 : 1, r = cell * 0.24;
                 used.add(h.to);
@@ -305,6 +305,7 @@ class BoardView {
                 g.fillStyle = h.best ? '#2b3570' : '#f0c983';
                 g.beginPath(); g.roundRect(x - r * 1.45, y - r * 0.78, r * 2.9, r * 1.56, r * 0.78); g.fill();
                 g.strokeStyle = 'rgba(42, 31, 24, 0.6)'; g.lineWidth = 1; g.stroke();
+                if (h.played) { g.strokeStyle = '#1a1210'; g.lineWidth = Math.max(2, cell * 0.035); g.stroke(); } // going over a game: the move that was really played
                 g.fillStyle = h.best ? '#fbf1dd' : '#46261a';
                 g.font = `600 ${r * (h.text.length > 4 ? 0.86 : 1)}px Lora, Georgia, serif`;
                 g.textAlign = 'center'; g.textBaseline = 'middle';

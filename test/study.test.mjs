@@ -63,3 +63,17 @@ test('the board comes back after closing the app, whoever moved', () => {
     Study.close(); Study.open();
     assert.equal(cur().fen(), fen); assert.equal(JSON.stringify(ctx.savedSteps), steps);
 });
+
+test('while setting up, a piece that makes a legal move passes the turn; carried anywhere else, it does not', () => {
+    set(START_FEN); ctx.settings.study.tool = 'P';
+    Study.move(squareAt('g1'), squareAt('f3'));
+    assert.equal(cur().fen(), 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1');
+    Study.move(squareAt('g8'), squareAt('f6'));
+    assert.equal(cur().toPlay, 1);
+    Study.move(squareAt('b1'), squareAt('h5'));
+    assert.equal(cur().toPlay, 1, 'no such move: the board is being set up');
+    set('8/8/8/8/8/8/8/1N6 w - - 0 1');
+    Study.move(squareAt('b1'), squareAt('c3'));
+    assert.equal(cur().toPlay, 1, 'without kings there is no game yet');
+    ctx.settings.study.tool = 'hand';
+});

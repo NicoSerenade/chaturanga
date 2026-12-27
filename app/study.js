@@ -115,12 +115,14 @@ const Study = (() => {
         const p = cur(), piece = p.grid[from], byHand = dropped;
         if (!piece) return;
         if (to < 0) { const r = add({ off: squareName(from) }); done(r); return; }
-        if (!hand()) {
+        const c = letterOf(piece), side = withTurn(p, colorOf(c));
+        // While setting up, a piece that goes where the rules let it has played its move, and the turn passes.
+        // Otherwise the same side would always go next, and Stockfish would judge every position with a move too many.
+        if (!hand() && (side.problem() || !side.legal().some(m => m.from === from && m.to === to))) {
             const r = add({ carry: squareName(from) + squareName(to) });
             if (r) { if (!byHand) view.slid(from, to); Sound.stone(!!p.grid[to]); }
             done(r); return;
         }
-        const c = letterOf(piece), side = withTurn(p, colorOf(c));
         withPromotion(side, from, to, v => {
             const r = add({ c, v });
             if (r) { dropped = byHand; showMove(r, side); }

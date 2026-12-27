@@ -1,5 +1,5 @@
 // Chaturanga: the board, offline against Maia (which plays like a person of the chosen rating) or Stockfish.
-// The online room (online.js) and the free board (study.js) share the board, the panel and the drawing.
+// The online room (online.js), the free board (study.js) and going over a game (review.js) share the board, the panel and the drawing.
 'use strict';
 
 const LEVELS = [
@@ -32,6 +32,7 @@ const DEFAULTS = {
     aids: { score: true, feedback: true, control: false, best: false, coords: true },
     sound: { stones: true, music: true, nature: true, musicVol: 0.45, natureVol: 0.35 },
     study: { tool: 'P' }, // 'hand' to move by the rules, or a piece to set up: 'P' white, 'p' black
+    review: { best: true },
     online: { name: '', odds: 'none', time: { system: 'fischer', main: 10, inc: 5, delay: 5, moves: 40, second: 30 } },
 };
 
@@ -50,6 +51,7 @@ const settings = {
     aids: { ...DEFAULTS.aids, ...(saved.aids || {}) },
     sound: { ...DEFAULTS.sound, ...(saved.sound || {}) },
     study: { ...DEFAULTS.study, ...(saved.study || {}) },
+    review: { ...DEFAULTS.review, ...(saved.review || {}) },
     online: { ...DEFAULTS.online, ...(saved.online || {}), time: { ...DEFAULTS.online.time, ...((saved.online || {}).time || {}) } },
 };
 settings.level = Math.min(LEVELS.length - 1, Math.max(0, settings.level | 0));
@@ -59,7 +61,7 @@ const saveSettings = () => saveJSON('shatranj.settings', settings);
 const eng = new Engine();
 const view = new BoardView($('board'));
 
-let mode = 'offline';   // 'offline', 'online' or 'study' (the free board)
+let mode = 'offline';   // 'offline', 'online', 'study' (the free board) or 'review' (going over a game)
 let game = null;        // { start: fen, human, moves: [{ c, v }], over }
 let positions = [];     // positions[k]: the board after k moves
 let analyses = [];      // analyses[k]: Stockfish's view of positions[k]
@@ -116,26 +118,28 @@ function commit(v, r) {
 }
 
 // ---------- talking to the engines ----------
-function uciPosition(at = k()) {
-    if (mode === 'study') return `position fen ${positions[at].fen()}`;
-    const moves = game.moves.slice(0, at).map(m => m.v).join(' ');
-    return `position fen ${game.start}${moves ? ` moves ${moves}` : ''}`;
+// They look at the game on the board, or at another one (rec: { start, moves, positions }) when going over it
+function uciPosition(at = k(), rec) {
+    if (!rec && mode === 'study') return `position fen ${positions[at].fen()}`;
+    const g = rec || game, moves = g.moves.slice(0, at).map(m => m.v).join(' ');
+    return `position fen ${g.start}${moves ? ` moves ${moves}` : ''}`;
 }
 
 // A finished game needs no engine
-function endLook(at) {
-    const end = verdict(mode === 'study' ? [positions[at]] : positions.slice(0, at + 1));
+function endLook(at, rec) {
+    if (rec && at < rec.moves.length) return null; // people may play on after a draw they could have had
+    const all = rec ? rec.positions : positions, end = verdict(!rec && mode === 'study' ? [all[at]] : all.slice(0, at + 1));
     if (!end) return null;
     const win = end.winner ? (end.winner === 'W' ? 1 : 0) : 0.5;
     return { moves: [], cp: end.winner ? null : 0, mate: end.winner ? 0 : null, win, depth: 0, deep: true, end: true };
 }
 
 // One look at a position with Stockfish at full strength, whatever the opponent's level
-function look(at, ms = THINK.look, lines = LINES.look, fresh) {
-    const end = endLook(at);
+function look(at, ms = THINK.look, lines = LINES.look, fresh = null, rec = null) {
+    const end = endLook(at, rec);
     if (end) return Promise.resolve(end);
-    const side = positions[at].toPlay;
-    return eng.fish.search({ opts: { UCI_LimitStrength: 'false', MultiPV: lines }, position: uciPosition(at), go: `go movetime ${ms}`, deep: ms > THINK.look, fresh })
+    const side = (rec ? rec.positions : positions)[at].toPlay;
+    return eng.fish.search({ opts: { UCI_LimitStrength: 'false', MultiPV: lines }, position: uciPosition(at, rec), go: `go movetime ${ms}`, deep: ms > THINK.look, fresh })
         .then(r => readLook(r, side));
 }
 const deepAnalyze = at => look(at, THINK.hint, LINES.hint).then(a => { a.deep = true; return a; });
@@ -206,6 +210,7 @@ eng.onState = s => {
     if (s === 'ready' && game) {
         if (mode === 'offline') proceed(epoch);
         else if (mode === 'study') Study.lookSoon();
+        else if (mode === 'review') Review.work();
         else Online.engineReady();
     }
     render();
@@ -336,6 +341,7 @@ function showOver(result, detail) {
 function undo() {
     if (mode === 'online') { Online.undo(); return; }
     if (mode === 'study') { Study.undo(); return; }
+    if (mode === 'review') { Review.step(-1); return; }
     if (!game || botThinking) return;
     if (game.over && !verdict(positions)) { epoch++; game.over = null; $('over').hidden = true; saveGame(); render(); proceed(epoch); return; } // resigned or agreed: play on
     const hc = twoPlayers() ? null : game.human;
@@ -380,6 +386,7 @@ function turnBoard() { turned = !turned; setupView(); render(); }
 // In a room, Stockfish helps the teachers and whoever plays against the computer. Two people, and anyone still choosing, get nothing from it.
 const onlinePlayer = () => mode === 'online' && !Online.help;
 function hintVisible() {
+    if (mode === 'review') return settings.review.best && Review.at < Review.length;
     if (!game || game.over) return false;
     if (mode === 'offline') return isHumanTurn() && !twoPlayers();
     if (mode === 'study') return Study.askable();
@@ -387,6 +394,7 @@ function hintVisible() {
 }
 
 function hint() {
+    if (mode === 'review') { Review.toggleBest(); return; }
     if (!hintVisible()) return;
     const at = k();
     hintAt = hintAt === at ? -1 : at;
@@ -408,14 +416,21 @@ function worthText(m, side) {
     const x = m.cp * side;
     return Math.abs(x) < 0.05 ? '0.0' : `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(Math.abs(x) >= 10 ? 0 : 1)}`;
 }
-// The moves that matter now, each with what the position would be worth after it
+// What a move gives up against the best one: it is the other side's turn after either of them, so the two can be compared.
+// What the whole position is worth is another matter ("Who's ahead"): being three pawns up doesn't make every move worth three.
+function changeText(m, top, side) {
+    if (m.mate != null || top.mate != null) return worthText(m, side);
+    const x = (top.cp - m.cp) * side;
+    return x < 0.05 ? '=' : `−${x.toFixed(x >= 10 ? 0 : 1)}`;
+}
+// The moves that matter now: the best one, and what each of the others gives up against it
 function hintMoves(a, pos) {
     if (!a.moves.length) return [];
     const s = pos.toPlay, top = a.moves[0], mates = m => m.mate != null && m.mate * s > 0;
     return a.moves
         .filter((m, j) => j === 0 || (s * (top.win - m.win) <= HINT_RANGE && !(mates(top) && !mates(m))))
         .slice(0, MAX_HINTS)
-        .map((m, j) => ({ ...readMove(m.v), v: m.v, best: j === 0, text: worthText(m, s) }))
+        .map((m, j) => ({ ...readMove(m.v), v: m.v, best: j === 0, text: j === 0 && m.mate == null ? 'best' : changeText(m, top, s) }))
         .filter(h => pos.play(h.v).pos);
 }
 
@@ -425,26 +440,35 @@ function feedbackFor(color) {
     let j = m.length - 1;
     if (color) while (j >= 0 && m[j].c !== color) j--;
     if (j < 0 || j < m.length - 2 || !m[j].c) return null;
-    const before = analyses[j], after = analyses[j + 1];
+    return moveCost(j, m, positions, analyses);
+}
+// Compares the position before move j, with the best answer, and after it
+function moveCost(j, m, boards, looks) {
+    const before = looks[j], after = looks[j + 1];
     if (!before || !after || !before.moves.length) return null;
     const s = colorOf(m[j].c), best = before.moves[0];
     return { drop: Math.max(0, s * (before.win - after.win)), cost: before.cp != null && after.cp != null ? Math.max(0, s * (before.cp - after.cp)) : null,
-        before, after, side: s, best: best.v, played: m[j].v, color: m[j].c, at: j };
+        before, after, boards, side: s, best: best.v, played: m[j].v, color: m[j].c, at: j };
 }
 
 function viewerColor() { // whose moves get feedback and whose lead is "yours"
     if (mode === 'online') return Online.myColor;
     if (mode === 'study') return null;
+    if (mode === 'review') return game.human;
     return twoPlayers() ? null : game.human;
 }
 
 function feedbackHTML(f) {
     if (!f) return '';
-    const pos = positions[f.at], who = viewerColor() && f.color === viewerColor() ? 'Your' : `${sideName(f.color)}'s`;
+    const pos = f.boards[f.at], next = f.boards[f.at + 1], who = viewerColor() && f.color === viewerColor() ? 'Your' : `${sideName(f.color)}'s`;
     const mv = `<strong>${esc(pos.san(f.played))}</strong>`, better = f.best !== f.played ? ` Better was <strong>${esc(pos.san(f.best))}</strong>.` : '';
-    if (positions[f.at + 1].legal().length === 0 && positions[f.at + 1].inCheck()) return ['good', `${who} ${mv} gives mate.`];
+    if (next.legal().length === 0 && next.inCheck()) return ['good', `${who} ${mv} gives mate.`];
     if (f.best === f.played) return ['good', `${who} ${mv} was Stockfish's first choice.`];
-    if (f.drop < SLIP) return ['good', `${who} ${mv}: a good move.`];
+    if (mode === 'review' && f.drop < SLIP) { // the chances hardly change, but the move still says something
+        if (f.after.mate != null && f.after.mate * f.side < 0 && f.before.mate == null) return ['bad', `${who} ${mv} allows mate in ${Math.max(1, Math.abs(f.after.mate))}.${better}`];
+        if (f.cost >= 1) return ['', `${who} ${mv}: −${pawns(f.cost)}, though it changes little by now.${better}`];
+    }
+    if (f.drop < SLIP) return ['good', `${who} ${mv}: a good move${mode === 'review' && f.cost >= 0.05 ? `, −${pawns(f.cost)}` : ''}.`];
     const allowed = f.after.mate != null && f.after.mate * f.side < 0, missed = f.before.mate != null && f.before.mate * f.side > 0;
     const cost = allowed ? `, it allows mate in ${Math.max(1, Math.abs(f.after.mate))}` : missed ? `, it misses mate in ${Math.abs(f.before.mate)}` : f.cost != null ? `, −${pawns(f.cost)}` : '';
     if (f.drop < MISTAKE) return ['', `${who} ${mv}: a small slip${cost}.${better}`];
@@ -470,7 +494,7 @@ function say(text) {
 }
 
 function latestAnalysis() {
-    for (let j = k(); j >= Math.max(0, k() - (mode === 'study' ? 0 : 1)); j--) if (analyses[j]) return analyses[j];
+    for (let j = k(); j >= Math.max(0, k() - (mode === 'study' || mode === 'review' ? 0 : 1)); j--) if (analyses[j]) return analyses[j];
     return null;
 }
 
@@ -486,6 +510,7 @@ function statusText() {
     }
     if (!game) return ['', false];
     if (mode === 'study') return Study.statusText();
+    if (mode === 'review') return Review.statusText();
     if (game.over) return [`${game.over.result}. ${overDetail(game.over)}`, true];
     const check = cur().inCheck() ? 'Check. ' : '';
     if (twoPlayers()) return [`${check}${sideName(cur().toPlay)} to play · two players, one board`, false];
@@ -509,6 +534,7 @@ function render() {
     cls.toggle('panel-open', settings.panel);
     cls.toggle('online', mode === 'online');
     cls.toggle('study', mode === 'study');
+    cls.toggle('review', mode === 'review');
     cls.toggle('guest', !eng.native);
     cls.toggle('teacher', mode === 'online' && Online.teacher);
     cls.toggle('online-player', onlinePlayer());
@@ -522,16 +548,17 @@ function render() {
         $('status').textContent = st; $('status').classList.toggle('loud', loud);
         return;
     }
-    const free = mode === 'study', helped = !onlinePlayer();
+    const free = mode === 'study', again = mode === 'review', helped = !onlinePlayer();
     const a = helped ? latestAnalysis() : null, pos = cur(), aids = settings.aids, at = k();
 
     // board
     if (sel >= 0 && !canGrab(sel)) sel = -1;
     if (view.drag && !canGrab(view.drag.from)) view.release(); // taken while it was in the hand
     if (pre && (game.over || !viewerColor() || pos.grid[pre.from] * colorOf(viewerColor()) <= 0)) pre = null;
-    const hintsOn = hintVisible() && (aids.best || hintAt === at) && analyses[at];
-    const hints = hintsOn ? hintMoves(analyses[at], pos) : null;
-    const fb = aids.feedback && helped && !twoPlayers() ? feedbackFor(free ? null : viewerColor() || Online.student) : null;
+    const hintsOn = hintVisible() && (aids.best || again || hintAt === at) && analyses[at];
+    const hints = hintsOn ? Review.withPlayed(hintMoves(analyses[at], pos)) : null;
+    // going over a game, the words are about the move played from here, which the board shows among the best ones
+    const fb = again ? (aids.feedback ? Review.cost() : null) : aids.feedback && helped && !twoPlayers() ? feedbackFor(free ? null : viewerColor() || Online.student) : null;
     const mark = fb && fb.drop >= MISTAKE && fb.best !== fb.played && at - fb.at <= 2;
     const control = aids.control && helped ? controlOf(pos) : null;
     const held = view.drag && view.drag.moved ? view.drag.from : sel;
@@ -565,6 +592,7 @@ function render() {
     if (game.over) turn = `${game.over.winner ? turnChip(game.over.winner) : ''}${esc(game.over.result)}`;
     else if (mode === 'online') turn = `${turnChip(pos.toPlay)}${Online.turnText()}`;
     else if (free) turn = `${turnChip(pos.toPlay)}${sideName(pos.toPlay)} next`;
+    else if (again) turn = `${turnChip(pos.toPlay)}${viewerColor() && pos.toPlay === humanColor() ? 'Your move' : `${sideName(pos.toPlay)} to play`}`;
     else if (botThinking) turn = `${turnChip(game.human === 'B' ? 'W' : 'B')}${foe()} is thinking`;
     else if (twoPlayers()) turn = `${turnChip(pos.toPlay)}${sideName(pos.toPlay)} to play`;
     else turn = `${turnChip(game.human)}Your move`;
@@ -582,6 +610,9 @@ function render() {
     const f = feedbackHTML(fb);
     $('feedback').className = 'feedback ' + (f ? f[0] : '');
     $('feedback').innerHTML = f ? f[1] : '';
+
+    Review.renderPanel();
+    $('reviewBtn').hidden = !Review.ready();
 
     // panel: buttons
     const giveUp = $('resignBtn'), drawBtn = $('drawBtn');
@@ -612,7 +643,7 @@ function render() {
 }
 
 function leadText(a, vc) {
-    const them = mode === 'online' ? Online.aiName || 'Your opponent' : foe();
+    const them = mode === 'review' && vc ? sideName(-colorOf(vc)) : mode === 'online' ? Online.aiName || 'Your opponent' : foe();
     if (a.end) return a.mate != null ? 'Checkmate' : 'A draw';
     if (a.mate != null) return `${vc ? (a.mate * colorOf(vc) > 0 ? 'You have' : `${them} has`) : `${a.mate > 0 ? 'White' : 'Black'} has`} mate in ${Math.abs(a.mate)}`;
     if (Math.abs(a.cp) < 0.3) return 'An even game';
@@ -736,8 +767,11 @@ window.app = {
         else if (name === 'settings') togglePanel();
         else if (name === 'hint') hint();
         else if (name === 'draw') { if (mode !== 'study') draw(); }
+        else if (name === 'back') Review.step(-1);
+        else if (name === 'forward') Review.step(1);
         else if (name === 'turn') turnBoard();
         else if (name === 'new') {
+            Review.close();
             if (mode === 'online') return;
             openTab('game');
             togglePanel(true);
@@ -745,6 +779,7 @@ window.app = {
             ng.classList.remove('flash'); void ng.offsetWidth; ng.classList.add('flash');
         }
     },
+    openFile(name, base64) { Review.openFile(name, Uint8Array.from(atob(base64), c => c.charCodeAt(0))); },
 };
 
 // ---------- start: runs once every script has loaded (online.js comes after this file) ----------

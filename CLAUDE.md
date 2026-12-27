@@ -10,7 +10,7 @@ Nicolás's private chess app for his Mac, sibling of Weiqi (his Go app, in `../w
   - Or use a separate browser profile.
   - Never run test moves in the installed app.
 - **Bundle id.** Keep `com.nicoserenade.shatranj`. It is the app's first name (it was called Shatranj, and for a day Axedrez, in December 2026; the user settled on the Indian name, Chaturanga, to go with the look and the music), and so are the `shatranj.*` keys. Changing either would lose the saved game and settings.
-- **Between two people, only teachers have the engine.** The players, and anyone still choosing, get nothing from Stockfish: the server never sends it to them. Someone who plays against the computer does get its help, as when playing alone. `test/room.test.mjs` checks this; keep it passing.
+- **Between two people, only teachers have the engine.** The players, and anyone still choosing, get nothing from Stockfish: the server never sends it to them. Once the game is over, anyone can go over it with Stockfish (`review-ask`). Someone who plays against the computer does get its help, as when playing alone. `test/room.test.mjs` checks this; keep it passing.
 - **Hints always use Stockfish at full strength,** whatever level the opponent is set to.
 - **Leela writes castling as king takes rook** (`e1h1`); `readHabits` in `app/engine.js` translates it.
 - **The engines are not in git.** `engine/get-engines.sh` builds and downloads them; Stockfish comes from Homebrew.

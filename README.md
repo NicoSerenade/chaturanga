@@ -43,7 +43,7 @@ They move as in any chess set; only their shape is older. They follow the *Chatr
 - Panel → **The story of the game**, or the app menu → About Chaturanga: where chess comes from, over the whole landscape. Esc goes back.
 - **S** (or the small icon top right, or Esc) shows or hides the panel. Hidden, you see only the board.
 - **Move ahead of time:** while the other side thinks, move one of your pieces. The two squares turn indigo, and the move is played as soon as it's your turn, if it's still legal. Right-click, Esc or any click on the board calls it off; choosing another one replaces it. A pawn that reaches the end this way becomes a queen. To be ready to take back on a square where you have a piece, drag onto it.
-- **H** hint: the moves that matter now, each with what your position would be worth after it, in pawns (+1.2), or `#3` for mate in three. The indigo one is Stockfish's first choice; moves that give up more than 5% of your winning chances stay hidden (`HINT_RANGE` in `app/app.js`).
+- **H** hint: the moves that matter now, the indigo one is Stockfish's first choice (`best`, or `#3` for mate in three), and the others say what they give up against it, in pawns (−0.3, or `=` for nothing). What the whole position is worth is in "Who's ahead"; moves that give up more than 5% of your winning chances stay hidden (`HINT_RANGE` in `app/app.js`).
 - **U** or ⌘Z undo · **F** or ⌘T turn the board around · **T** who holds each square · ⇧⌘D offer a draw · ⌘N new game.
 - The opponent's level changes at once, even mid-game. Colour and odds apply when you start a new game. With odds, White starts without a pawn, a knight, a rook or the queen.
 - The computer accepts a draw only after move 15, when its position isn't better.
@@ -59,17 +59,25 @@ They move as in any chess set; only their shape is older. They follow the *Chatr
 
 ## Free board
 1. Panel → **Free board**. Your other game waits, saved, and continues when you go back to **Game**.
-2. **Set up**: choose a piece and click an empty square to place it; click a piece to take it off; drag to carry one anywhere, or out of the board.
+2. **Set up**: choose a piece and click an empty square to place it; click a piece to take it off; drag to carry one anywhere, or out of the board. If the rules allow that move, it counts as played and the other side goes next.
 3. **Move** (**A**): pieces move by the rules, either colour.
 4. **Goes next**: White (**W**) or Black (**B**). Hints are for that side. They need both kings and a possible position; if something is wrong, the line under the board says what.
 5. **Set out** puts every piece on its starting square. **U** undoes any step, even **Clear**. The board is still there after quitting the app.
+
+## Going over a game
+1. When a game ends, press **Go over the game** (it's also in the panel). It works alone, in a room, and for each guest in their own browser. It opens on the last move.
+2. Move with the arrows under the board, **←** and **→**, your mouse's back and forward buttons, or ⌘[ and ⌘]. **↑** goes to the start and **↓** to the end.
+3. At each stop, the board shows the best moves for whoever plays next, and the one that was really played has a dark ring. The numbers are the same as in a hint: what a move gives up against the best one. The panel says what the played move cost. **H** hides the best moves, if you want to think first.
+4. **Your mistakes** lists the moves that cost the most; click one to go there. Stockfish reads the whole game in the background, starting with what's on the screen.
+5. **A game from a file:** panel → **Open a file** (⌘O), or drop it on the window. The format is PGN, which chess.com, Lichess and the others let you download. The game you were playing waits, untouched.
+6. **Save as a file** writes the game as PGN, to open it anywhere else.
 
 ## Inviting: friends, teachers, or your iPad
 1. In **Game**, press **Invite** (it needs the internet). Your game goes on, with the computer in its seat. After 10 to 30 seconds, **Copy a link** and send it. Click again for each person: every click makes a new link, and each link lets one person in, once. Up to seven people, you included.
 2. Inside, everyone sets **I am**: White, Black, or Teacher, and a name if they like. Roles can change at any time, even in the middle of a game: the game and its clock wait until both seats are taken. A seat is free when nobody has it or its player has left. Choosing the computer's seat takes its place.
 3. The host chooses what the **Computer plays**: White, Black or nothing, and its level.
 4. **To play from the iPad:** set yourself as Teacher on the Mac, open the link on the iPad and choose the free colour. The Mac has to stay on with the lid open; while a room is open it doesn't fall asleep by itself.
-5. **Who gets Stockfish's help** (who's ahead, feedback, best moves and hints): teachers always, and a player who plays against the computer, as when alone. Between two people the players get none of it: it is not even sent to their browsers. If you host and play a friend, your own board doesn't show it either.
+5. **Who gets Stockfish's help** (who's ahead, feedback, best moves and hints): teachers always, and a player who plays against the computer, as when alone. Between two people the players get none of it: it is not even sent to their browsers. If you host and play a friend, your own board doesn't show it either. Once the game is over, anyone can go over it with Stockfish.
 6. Teachers show ideas: a moved piece (translucent, with an arrow) or a ring around a square, in red. They vanish when a real move is played.
 7. Undo and draw ask the other player. The computer always allows an undo, and takes a draw as it does when you play alone.
 8. The host starts the next game, with the same people: **Play again, colours swapped** when a game ends, or **Next game** in the panel, with other odds or another clock. Clocks: increment, delay, classical (more time after a number of moves), sudden death, or none. They start with the first move. If your time runs out but the other side can't give mate any more, it's a draw.
@@ -80,9 +88,9 @@ How it works: a small server (`server/server.mjs`, Node) listens only on this Ma
 
 ## What's in this folder
 - `app/`: the board itself (HTML, CSS, JavaScript). `rules.js` has the rules, `pieces.js` draws the pieces, `view.js` the board, `app.js` runs the game, `engine.js` talks to the engines.
-- `app/about.js`: the story of the game; `app/study.js`: the free board; `app/online.js`: the room; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
+- `app/review.js`: going over a game; `app/record.js`: PGN files; `app/about.js`: the story of the game; `app/study.js`: the free board; `app/online.js`: the room; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
 - `server/server.mjs`: the room server (rules, people and roles, single-use links, clocks).
-- `test/`: tests of the rules, the engines' answers and the room.
+- `test/`: tests of the rules, the PGN files, the engines' answers and the room.
 - `mac/`: the Mac window (`main.swift`) and the icon (`icon.png`, drawn by `icon.html` with `draw-icon.sh`).
 - `engine/get-engines.sh`: builds Leela (`lc0`, which runs Maia) and downloads the nine Maia networks. Both stay out of git and travel inside the app.
 - `media-src/music/sources.md`: where the music and the forest came from, and which part is used.

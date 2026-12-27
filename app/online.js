@@ -10,7 +10,7 @@ const Online = (() => {
         isHost: false, myColor: null, status: 'off', why: '',
         room: null, receivedAt: 0, url: null, local: null,
         ws: null, retry: null, seat: null, created: false, closing: false, sent: -1, dropped: false, overShown: false,
-        first: null, mine: false, aiKey: '', aiName: '', drawKey: '', linkWhy: '', hintFor: -1,
+        first: null, mine: false, aiKey: '', aiName: '', drawKey: '', linkWhy: '', hintFor: -1, asks: new Map(),
     };
 
     const send = obj => { if (O.ws && O.ws.readyState === 1) O.ws.send(JSON.stringify(obj)); };
@@ -52,7 +52,7 @@ const Online = (() => {
         else if (evt.state === 'public') { O.url = evt.url.replace(/\/$/, ''); render(); }
         else if (evt.state === 'error' && /tunnel|cloudflared/.test(evt.why || '')) { O.url = null; O.linkWhy = evt.why; render(); } // no links, but the game goes on here
         else if (evt.state === 'error') { O.status = 'error'; O.why = evt.why || ''; render(); }
-        else if (evt.state === 'stopped' && mode === 'online' && !O.closing) { O.status = 'error'; O.why = 'stopped'; render(); }
+        else if (evt.state === 'stopped' && (mode === 'online' || Review.inRoom) && !O.closing) { O.status = 'error'; O.why = 'stopped'; render(); }
     };
 
     function onMsg(m) {
@@ -76,19 +76,25 @@ const Online = (() => {
             case 'invite': eng.post({ type: 'copy', text: `${O.url}/#join=${m.token}` }); return;
             case 'state': applyState(m); return;
             case 'analysis': {
-                if (!game || m.k > k()) return;
+                if (!game || mode !== 'online' || m.k > k()) return;
                 const old = analyses[m.k];
                 if (!old || m.deep || !old.deep) analyses[m.k] = Object.assign(m.data, { deep: !!m.deep });
                 if (m.deep && hintPending === m.k) hintPending = -1;
                 break;
             }
-            case 'hint-request': if (O.isHost) hostHint(m.k); return;
+            case 'hint-request': if (O.isHost && mode === 'online') hostHint(m.k); return;
+            case 'review-ask': if (O.isHost) hostReview(m.k, m.number); return;
+            case 'review-look': { const f = O.asks.get(m.k); if (f && O.room && m.number === O.room.number) { O.asks.delete(m.k); f(m.data); } return; }
             default: return;
         }
         render();
     }
 
     function applyState(m) {
+        if (Review.inRoom) { // someone going over the last game stays there until the room has another one on the board
+            if (m.game.over && m.number === O.room.number && m.game.moves.length === O.room.game.moves.length) { O.room = m; O.receivedAt = Date.now(); O.myColor = m.you.color; return; }
+            Review.close(true);
+        }
         const prev = game && O.room ? game.moves : null, moves = m.game.moves;
         const sameGame = !!(prev && O.room.game.start === m.game.start && prev.every((x, i) => i >= moves.length || x.v === moves[i].v));
         const appended = sameGame && moves.length === prev.length + 1, unchanged = sameGame && moves.length === prev.length;
@@ -229,6 +235,34 @@ const Online = (() => {
         O.hintFor = at;
         deepAnalyze(at).then(a => { if (my === epoch && mode === 'online') send({ t: 'analysis', k: at, data: a, deep: true }); }).catch(engineError)
             .finally(() => { O.hintFor = -1; });
+    }
+
+    // ---------- going over the last game ----------
+    // Once it's over there is nothing left to give away: everyone may see what Stockfish thinks of it. The host's Mac reads it for all.
+    function players() {
+        const p = (game.over && game.over.players) || {}, r = O.room, name = c => (r.people.find(x => x.id === p[c]) || {}).name || nameAt(c);
+        const mine = p.B === r.you.id ? 'B' : p.W === r.you.id ? 'W' : game.over && game.over.players ? null : O.myColor;
+        return { mine, names: { B: name('B'), W: name('W') } };
+    }
+    const lastGame = number => !!(O.room && O.room.number === number && O.room.game.over);
+    async function hostReview(at, number) {
+        const key = `${number}.${at}`;
+        if (!engineReady() || !lastGame(number) || O.reading === key) return;
+        O.reading = key;
+        const g = O.room.game, r = { start: g.start, moves: g.moves.map(x => ({ c: x.c, v: x.v })), positions: [new Position(g.start)] };
+        for (const m of r.moves) r.positions.push(r.positions[r.positions.length - 1].play(m.v).pos);
+        try {
+            const a = r.positions[at] && await Review.read(r, at);
+            if (a && lastGame(number)) send({ t: 'review-look', k: at, number, data: a });
+        } catch (e) { engineError(e); }
+        if (O.reading === key) O.reading = '';
+    }
+    function askLook(at) {
+        return new Promise((resolve, reject) => {
+            const t = setTimeout(() => { O.asks.delete(at); reject(new Error('no answer')); }, 25000);
+            O.asks.set(at, a => { clearTimeout(t); resolve(a); });
+            send({ t: 'review-ask', k: at });
+        });
     }
 
     // ---------- the guest ----------
@@ -486,7 +520,8 @@ const Online = (() => {
         // whose moves the teacher follows when the other side is the computer
         get student() { return O.room && O.room.ai ? other(O.room.ai) : null; },
         waiting, computerTurn, levelChanged: () => { if (O.isHost && O.room) hostWork(); }, started, myTurn, move, teach, draw, resign, undo, rematch, clearTeach, requestHint, teachMarks,
-        statusText, turnText, renderForm, renderPanel, renderButtons, startGuest,
+        statusText, turnText, renderForm, renderPanel, renderButtons, startGuest, players, askLook,
+        connected: () => O.status === 'ready' && !!O.room,
         engineReady: () => { O.looking = ''; O.aiKey = ''; O.drawKey = ''; hostWork(); },
     };
 })();

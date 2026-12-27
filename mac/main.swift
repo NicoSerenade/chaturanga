@@ -2,6 +2,7 @@
 import Cocoa
 import WebKit
 import Security
+import UniformTypeIdentifiers
 
 let resources = Bundle.main.resourceURL!
 
@@ -89,7 +90,33 @@ final class EngineBridge: NSObject, WKScriptMessageHandler {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
             }
+        case "open": openGame()
+        case "save": if let text = body["text"] as? String { saveGame(text, name: body["name"] as? String ?? "Game.pgn") }
         default: break
+        }
+    }
+
+    // ---------- games as files (PGN) ----------
+    func openGame() {
+        guard let window = webView?.window, window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "pgn"), .plainText].compactMap { $0 }
+        panel.message = "Choose a game of chess (PGN)"
+        panel.beginSheetModal(for: window) { [weak self] answer in
+            guard answer == .OK, let url = panel.url, let d = try? Data(contentsOf: url), d.count < 4_000_000,
+                  let args = try? JSONSerialization.data(withJSONObject: [url.lastPathComponent, d.base64EncodedString()]),
+                  let json = String(data: args, encoding: .utf8) else { return }
+            self?.webView?.evaluateJavaScript("app.openFile(...\(json))", completionHandler: nil)
+        }
+    }
+
+    private func saveGame(_ text: String, name: String) {
+        guard let window = webView?.window, window.attachedSheet == nil else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.beginSheetModal(for: window) { answer in
+            guard answer == .OK, let url = panel.url else { return }
+            do { try text.write(to: url, atomically: true, encoding: .utf8) } catch { NSAlert(error: error).runModal() }
         }
     }
 
@@ -307,7 +334,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let web = resources.appendingPathComponent("web")
         webView.loadFileURL(web.appendingPathComponent("index.html"), allowingReadAccessTo: web)
         buildMenu()
+        watchSideButtons()
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // The mouse's back and forward buttons go through a game, as through pages in a browser.
+    // Some mice send them as buttons 4 and 5, others as a swipe.
+    private var sideButtons: Any?
+    func watchSideButtons() {
+        sideButtons = NSEvent.addLocalMonitorForEvents(matching: [.otherMouseDown, .otherMouseUp, .swipe]) { [weak self] e in
+            if e.type == .swipe {
+                if e.deltaX != 0 { self?.js(e.deltaX > 0 ? "app.command('back')" : "app.command('forward')"); return nil }
+                return e
+            }
+            guard e.buttonNumber == 3 || e.buttonNumber == 4 else { return e }
+            if e.type == .otherMouseDown { self?.js(e.buttonNumber == 3 ? "app.command('back')" : "app.command('forward')") }
+            return nil
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
@@ -339,6 +382,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     @objc func newGame() { js("app.command('new')") }
     @objc func undoMove() { js("app.command('undo')") }
     @objc func toggleSettings() { js("app.command('settings')") }
+    @objc func openGame() { bridge.openGame() }
+    @objc func stepBack() { js("app.command('back')") }
+    @objc func stepForward() { js("app.command('forward')") }
     @objc func hint() { js("app.command('hint')") }
     @objc func offerDraw() { js("app.command('draw')") }
     @objc func turnBoard() { js("app.command('turn')") }
@@ -365,9 +411,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
         let gameMenu = NSMenu(title: "Game")
         gameMenu.addItem(item("New Game…", #selector(newGame), "n", target: self))
+        gameMenu.addItem(item("Open a Game File…", #selector(openGame), "o", target: self))
+        gameMenu.addItem(.separator())
         gameMenu.addItem(item("Undo Move", #selector(undoMove), "z", target: self))
         gameMenu.addItem(item("Hint", #selector(hint), "j", target: self))
         gameMenu.addItem(item("Offer a Draw", #selector(offerDraw), "d", [.command, .shift], target: self))
+        gameMenu.addItem(.separator())
+        gameMenu.addItem(item("Previous Move", #selector(stepBack), "[", target: self))
+        gameMenu.addItem(item("Next Move", #selector(stepForward), "]", target: self))
         let gameItem = NSMenuItem(); gameItem.submenu = gameMenu; main.addItem(gameItem)
 
         let viewMenu = NSMenu(title: "View")

@@ -1,7 +1,7 @@
 # Chaturanga
 
 A quiet chess board for the Mac, with the look and the music of ancient India, where chess was born. It is the sibling of [Weiqi](https://github.com/NicoSerenade/weiqi) (the Go board, from ancient China) and has two modes:
-- **Game**: you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed. **Invite** opens that same game to other people, or to your own iPad: each link lets one person in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher, and the computer can keep a seat or give it up.
+- **Game**: you play against the computer, from someone who just learned the rules up to Stockfish at full strength. No internet needed. **Invite** opens that same game to other people, or to your own iPad: one link lets everyone in, up to seven people. Inside, everyone chooses to play White, to play Black, or to be a teacher, and the computer can keep a seat or give it up.
 - **Free board** (offline): an empty board to try things on. You set up any position, move by the rules, and Stockfish gives hints for it.
 
 *Chaturanga* (चतुरङ्ग, "four limbs") is the first known name of chess, from India around the 6th century. The four limbs are those of an army: foot soldiers, horses, elephants and chariots. The name, the look and the music honour that first home; **the rules are today's**, the ones that took shape in Valencia around 1475. Panel → **The story of the game** tells it all.
@@ -73,7 +73,7 @@ They move as in any chess set; only their shape is older. They follow the *Chatr
 6. **Save as a file** writes the game as PGN, to open it anywhere else.
 
 ## Inviting: friends, teachers, or your iPad
-1. In **Game**, press **Invite** (it needs the internet). Your game goes on, with the computer in its seat. After 10 to 30 seconds, **Copy a link** and send it. Click again for each person: every click makes a new link, and each link lets one person in, once. Up to seven people, you included.
+1. In **Game**, press **Invite** (it needs the internet). Your game goes on, with the computer in its seat. After 10 to 30 seconds, **Copy the link** and send it to everyone: the same link works for the whole room, up to seven people, you included. It stays open until you close the room, so anyone who has it can come in while there's a place.
 2. Inside, everyone sets **I am**: White, Black, or Teacher, and a name if they like. Roles can change at any time, even in the middle of a game: the game and its clock wait until both seats are taken. A seat is free when nobody has it or its player has left. Choosing the computer's seat takes its place.
 3. The host chooses what the **Computer plays**: White, Black or nothing, and its level.
 4. **To play from the iPad:** set yourself as Teacher on the Mac, open the link on the iPad and choose the free colour. The Mac has to stay on with the lid open; while a room is open it doesn't fall asleep by itself.
@@ -81,15 +81,15 @@ They move as in any chess set; only their shape is older. They follow the *Chatr
 6. Teachers show ideas: a moved piece (translucent, with an arrow) or a ring around a square, in red. They vanish when a real move is played.
 7. Undo and draw ask the other player. The computer always allows an undo, and takes a draw as it does when you play alone.
 8. The host starts the next game, with the same people: **Play again, colours swapped** when a game ends, or **Next game** in the panel, with other odds or another clock. Clocks: increment, delay, classical (more time after a number of moves), sudden death, or none. They start with the first move. If your time runs out but the other side can't give mate any more, it's a draw.
-9. A person can reload, or open their link again in the same browser, and keeps their place.
-10. **Close the room** (or quit the app) and the links stop working for good. The game against the computer stays on your Mac, with every move played in the room. A game between two people is not saved, and never replaces an unfinished one against the computer.
+9. A person can reload, or open the link again in the same browser, and keeps their place.
+10. **Close the room** (or quit the app) and the link stops working for good. The game against the computer stays on your Mac, with every move played in the room. A game between two people is not saved, and never replaces an unfinished one against the computer.
 
 How it works: a small server (`server/server.mjs`, Node) listens only on this Mac (127.0.0.1). A Cloudflare quick tunnel (`cloudflared`, no account) gives it a random temporary https address. Only the board is reachable through it, never your files; the address dies when the room closes.
 
 ## What's in this folder
 - `app/`: the board itself (HTML, CSS, JavaScript). `rules.js` has the rules, `pieces.js` draws the pieces, `view.js` the board, `app.js` runs the game, `engine.js` talks to the engines.
 - `app/review.js`: going over a game; `app/record.js`: PGN files; `app/about.js`: the story of the game; `app/study.js`: the free board; `app/online.js`: the room; `app/sound.js`: pieces, music and ambience; `app/music/`: 7 veena pieces; `app/sounds/`: clicks and the forest birds.
-- `server/server.mjs`: the room server (rules, people and roles, single-use links, clocks).
+- `server/server.mjs`: the room server (rules, people and roles, one link for all, clocks).
 - `test/`: tests of the rules, the PGN files, the engines' answers and the room.
 - `mac/`: the Mac window (`main.swift`) and the icon (`icon.png`, drawn by `icon.html` with `draw-icon.sh`).
 - `engine/get-engines.sh`: builds Leela (`lc0`, which runs Maia) and downloads the nine Maia networks. Both stay out of git and travel inside the app.

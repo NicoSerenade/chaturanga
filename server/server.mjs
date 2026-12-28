@@ -1,6 +1,6 @@
 // Chaturanga room server. Runs inside the Mac app only while a room is open, listening on this Mac alone
 // (127.0.0.1). Friends reach it through a temporary Cloudflare tunnel address.
-// One room at a time, and it stays open from game to game. Each link lets one person in, once; inside, everyone
+// One room at a time, and it stays open from game to game. One link lets everyone in, up to MAX_PEOPLE; inside, everyone
 // chooses to play White, to play Black, or to be a teacher, and can change at any time.
 // The computer can sit in a seat too ('ai'): the host's Mac thinks for it and sends its moves. The room opens on the game
 // the host was playing alone, with the computer in its seat.
@@ -214,7 +214,7 @@ function createRoom(opts) {
     clearTimeout(flagTimer);
     room = {
         ai: cleanName(opts.ai) || 'Stockfish', seats: { [hc]: 'host', [other(hc)]: 'ai' }, rev: 0, number: 0,
-        members: new Map(), guests: 0, invites: new Set(), analyses: new Map(), looks: new Map(), held: 0, turnStart: null,
+        members: new Map(), guests: 0, link: token(), analyses: new Map(), looks: new Map(), held: 0, turnStart: null,
     };
     room.members.set('host', { id: 'host', name: '', teaching: false, secret: null });
     startGame({ start, time: cleanTime(opts.time) });
@@ -347,14 +347,7 @@ function handle(cl, m) {
             if (!host || !room.drawAsk || room.over || room.seats[other(room.drawAsk)] !== 'ai' || m.rev !== room.rev || m.k !== room.moves.length) break;
             if (m.ok === true) finish({ winner: null, result: 'A draw', why: `Agreed: ${room.ai} accepts.` }); else { room.drawAsk = null; broadcast(); }
             break;
-        case 'invite': // a new link for one more person
-            if (host) {
-                const t = token();
-                room.invites.add(t);
-                if (room.invites.size > 40) room.invites.delete(room.invites.values().next().value);
-                cl.ws.send({ t: 'invite', token: t });
-            }
-            break;
+        case 'invite': if (host) cl.ws.send({ t: 'invite', token: room.link }); break; // the room's link, the same for everyone
         case 'role': setRole(id, m.role); break;
         case 'name': room.members.get(id).name = cleanName(m.name); broadcast(); break;
         case 'move': if (color && typeof m.v === 'string' && m.v.length <= 5) play(color, m.v); break;
@@ -432,19 +425,20 @@ function hello(cl, m) {
     let id = null;
     if (same(m.seat, HOST_SECRET)) id = 'host';
     else if (!room) { deny('noroom'); return; }
-    else if (typeof m.join === 'string' && room.invites.has(m.join)) {
+    // Someone who was already here keeps their place, also when they open the link again
+    else if (typeof m.seat === 'string') id = [...room.members.values()].reduce((a, x) => (x.secret && same(m.seat, x.secret) ? x.id : a), null);
+    if (!id && same(m.join, room.link)) {
         if (room.members.size >= MAX_PEOPLE) { // someone who left and isn't playing gives up their place
             const gone = [...room.members.keys()].find(x => x !== 'host' && !ONLINE(x) && !colorOfMember(x));
             if (!gone) { deny('full'); return; } // the link still works later
             room.members.delete(gone);
         }
-        room.invites.delete(m.join); // the link works once
         const number = ++room.guests + 1, secret = token();
         id = `guest${number}`;
         room.members.set(id, { id, number, name: '', teaching: false, secret });
         cl.ws.send({ t: 'seat', secret });
-    } else if (typeof m.seat === 'string') id = [...room.members.values()].reduce((a, x) => (x.secret && same(m.seat, x.secret) ? x.id : a), null);
-    if (!id) { deny(typeof m.join === 'string' ? 'used' : 'unknown'); return; }
+    }
+    if (!id) { deny(typeof m.join === 'string' ? 'old' : 'unknown'); return; }
     for (const c of [...clients]) if (c !== cl && c.id === id) { c.ws.send({ t: 'replaced' }); c.ws.close(); } // one device per person
     cl.id = id;
     cl.ws.send({ t: 'welcome' });

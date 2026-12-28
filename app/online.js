@@ -1,5 +1,5 @@
 // Chaturanga online: a room on this Mac (host) that friends join from a link in their browser.
-// Every link lets one person in. Inside, each one chooses White, Black or teacher, and can change without leaving.
+// One link lets everyone in, up to seven people. Inside, each one chooses White, Black or teacher, and can change without leaving.
 // The room opens on the game the host was playing, with the computer in its seat; anyone can take the computer's place,
 // and the host can seat it again. The host's engines play from there. Its Stockfish reads the positions for the teachers
 // and for whoever plays against the computer; between two people, the players have to think.
@@ -50,7 +50,7 @@ const Online = (() => {
         if (!O.isHost) return;
         if (evt.state === 'local') { O.local = evt; connect(`ws://127.0.0.1:${evt.port}/ws`, { seat: evt.secret }); }
         else if (evt.state === 'public') { O.url = evt.url.replace(/\/$/, ''); render(); }
-        else if (evt.state === 'error' && /tunnel|cloudflared/.test(evt.why || '')) { O.url = null; O.linkWhy = evt.why; render(); } // no links, but the game goes on here
+        else if (evt.state === 'error' && /tunnel|cloudflared/.test(evt.why || '')) { O.url = null; O.linkWhy = evt.why; render(); } // no link, but the game goes on here
         else if (evt.state === 'error') { O.status = 'error'; O.why = evt.why || ''; render(); }
         else if (evt.state === 'stopped' && (mode === 'online' || Review.inRoom) && !O.closing) { O.status = 'error'; O.why = 'stopped'; render(); }
     };
@@ -69,7 +69,7 @@ const Online = (() => {
                 break;
             case 'denied':
                 O.status = 'denied'; O.why = m.why;
-                if (!O.isHost && m.why !== 'used' && m.why !== 'full') { try { localStorage.removeItem('shatranj.seat'); } catch {} }
+                if (!O.isHost && m.why !== 'old' && m.why !== 'full') { try { localStorage.removeItem('shatranj.seat'); } catch {} }
                 break;
             case 'closed': O.status = 'closed'; break;
             case 'replaced': O.status = 'replaced'; break;
@@ -174,11 +174,11 @@ const Online = (() => {
         backToOffline();
     }
 
-    // Every click makes a new link, for one more person
+    // The room has one link, the same for everyone
     function copyLink(e) {
         const b = e.currentTarget;
         send({ t: 'invite' });
-        b.textContent = 'Copied'; clearTimeout(b._c); b._c = setTimeout(() => { b.textContent = 'Copy a link'; }, 1600);
+        b.textContent = 'Copied'; clearTimeout(b._c); b._c = setTimeout(() => { b.textContent = 'Copy the link'; }, 1600);
     }
     $('copyInvite').onclick = copyLink;
 
@@ -271,7 +271,7 @@ const Online = (() => {
         O.isHost = false;
         try { O.seat = localStorage.getItem('shatranj.seat'); } catch {}
         const m = location.hash.match(/join=([\w-]{16,64})/);
-        if (m) { O.status = 'connecting'; connect(guestUrl(), { join: m[1], seat: O.seat }); } // someone who comes back with a used link keeps their place
+        if (m) { O.status = 'connecting'; connect(guestUrl(), { join: m[1], seat: O.seat }); } // someone who opens the link again keeps their place
         else if (O.seat) { O.status = 'connecting'; connect(guestUrl(), { seat: O.seat }); }
         else O.status = 'nolink';
         render();
@@ -339,7 +339,7 @@ const Online = (() => {
             case 'starting': return ['Opening the room…', true];
             case 'error': return [errorText(O.why), true];
             case 'connecting': return ['Joining the room…', true];
-            case 'denied': return [O.why === 'used' ? 'This invitation was already used. Ask for a new link.' : O.why === 'full' ? 'The room is full. Try again when someone leaves.' : 'This room is closed.', true];
+            case 'denied': return [O.why === 'old' ? 'This link doesn\'t work any more. Ask for a new one.' : O.why === 'full' ? 'The room is full. Try again when someone leaves.' : 'This room is closed.', true];
             case 'closed': return ['The host closed the room.', true];
             case 'replaced': return ['This seat was opened on another device.', true];
             case 'reconnecting': return ['Connection lost. Reconnecting…', true];
@@ -444,7 +444,7 @@ const Online = (() => {
         if (document.activeElement !== $('myName')) $('myName').value = settings.online.name;
         $('myName').placeholder = you ? (r.people.find(p => p.id === you.id) || {}).name || '' : '';
 
-        // the host's links and the next game
+        // the room's link and the next game
         $('copyInvite').hidden = !O.url; $('inviteState').hidden = !!O.url;
         $('inviteState').textContent = O.linkWhy ? errorText(O.linkWhy) : 'Preparing…';
         $('peopleCount').textContent = r ? `${r.people.filter(p => p.online).length} of ${r.max} here` : '';
@@ -476,7 +476,7 @@ const Online = (() => {
     function renderForm() {
         const s = settings.online, t = s.time, net = navigator.onLine !== false;
         $('openRoom').disabled = !net;
-        $('openNote').textContent = net ? 'Friends, teachers, or your own iPad: each link lets one person in, from any browser. Everyone chooses to play or to teach, and this game goes on.' : 'Inviting needs the internet. The rest works without it.';
+        $('openNote').textContent = net ? 'Friends, teachers, or your own iPad: one link lets everyone in, from any browser, up to seven people. Everyone chooses to play or to teach, and this game goes on.' : 'Inviting needs the internet. The rest works without it.';
         $('nextGame').disabled = !O.room;
         $('roomOdds').value = s.odds;
         $('roomOddsNote').textContent = oddsNote(s.odds);

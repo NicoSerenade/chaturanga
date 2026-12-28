@@ -67,16 +67,37 @@ test('between two people, only teachers receive what Stockfish sees', async t =>
     unsure.send({ t: 'role', role: 'T' });
     await unsure.until((s, x) => x.last('analysis'), 'analysis for the new teacher');
 });
-test('a link works once, and the seat comes back', async t => {
+test('one link lets everyone in, up to seven people, and each keeps their place', async t => {
     const { host, invite, add } = await room(t);
-    const black = await invite('B');
-    const thief = add({ join: black.token });
-    await thief.until((s, x) => x.last('denied'), 'denied');
-    assert.equal(thief.last('denied').why, 'used');
-    black.ws.close();
+    const friend = await invite('B'), others = [];
+    for (let i = 0; i < 5; i++) { others.push(add({ join: friend.token })); await others[i].until(s => s, 'in with the same link'); }
+    await host.until(s => s.people.length === 7 && s.people.every(p => p.online), 'seven people');
+    host.send({ t: 'invite' });
+    await host.until((s, x) => x.log.filter(m => m.t === 'invite').length === 2, 'the link again');
+    assert.equal(host.last('invite').token, friend.token);
+
+    const eighth = add({ join: friend.token });
+    await eighth.until((s, x) => x.last('denied'), 'denied');
+    assert.equal(eighth.last('denied').why, 'full');
+
+    // the link again, from the same browser: the same person, in the same seat, even in a full room
+    friend.ws.close();
     await host.until(s => !s.seats.B.online, 'left');
-    const back = add({ seat: black.last('seat').secret });
-    await back.until(s => s.you.color === 'B', 'back in the seat');
+    const back = add({ join: friend.token, seat: friend.last('seat').secret });
+    await back.until(s => s.you.color === 'B' && s.people.length === 7, 'back in the seat');
+
+    // a player who is away keeps the seat; someone else who left makes room
+    others[0].ws.close();
+    await host.until(s => s.people.filter(p => p.online).length === 6, 'one left');
+    const late = add({ join: friend.token });
+    await late.until(s => s.people.length === 7 && s.people.every(p => p.online), 'the freed place');
+});
+test('a wrong link lets nobody in', async t => {
+    const { host, add } = await room(t);
+    const thief = add({ join: 'x'.repeat(24) });
+    await thief.until((s, x) => x.last('denied'), 'denied');
+    assert.equal(thief.last('denied').why, 'old');
+    assert.equal(host.state.people.length, 1);
 });
 test('moves follow the rules, and checkmate ends the game', async t => {
     const { host, invite } = await room(t);

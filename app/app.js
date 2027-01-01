@@ -69,6 +69,7 @@ let epoch = 0;          // bumps whenever the game is replaced or taken back
 let botThinking = false;
 let hintAt = -1;
 let hintPending = -1;
+let hintNext = '';      // a hint asked for while the other side thinks: the board it is for (see boardKey)
 let flash = null;
 let sel = -1;           // the piece picked up with a click
 let turned = false;     // the board turned around by hand
@@ -182,6 +183,7 @@ async function botMove(my) {
     commit(v, r);
     if (!checkEnd()) render();
     analyze(my);
+    hintNow();
     playPremove();
 }
 
@@ -393,10 +395,29 @@ function hintVisible() {
     return Online.started() && Online.help && (Online.teacher || Online.myTurn());
 }
 
+// Asked for while the computer thinks, the hint comes as soon as the turn does
+const boardKey = at => `${epoch}.${at}`;
+const nextTurn = () => k() + (letterOf(cur().toPlay) === viewerColor() ? 2 : 1); // my own move may still be on its way to the room
+function hintLater() {
+    const against = mode === 'offline' ? !twoPlayers() : mode === 'online' && Online.started() && Online.help && !Online.teacher;
+    if (!against || !game || game.over) return;
+    hintNext = boardKey(nextTurn());
+    render();
+}
+function hintNow() {
+    if (hintNext !== boardKey(k()) || !hintVisible()) return;
+    hintNext = '';
+    if (hintAt !== k()) hint();
+}
+
 function hint() {
     if (mode === 'review') { Review.toggleBest(); return; }
-    if (!hintVisible()) return;
+    if (!hintVisible()) { hintLater(); return; }
     const at = k();
+    if (hintAt === at && hintPending === at && !view.layers.hints) { // still on its way: asking again doesn't call it off
+        if (mode === 'online') Online.requestHint(at);
+        return;
+    }
     hintAt = hintAt === at ? -1 : at;
     sel = -1;
     render();
@@ -627,7 +648,7 @@ function render() {
         giveUp.disabled = !!game.over || twoPlayers();
     }
     $('hintBtn').classList.toggle('on', hintAt === at && !aids.best);
-    $('hintBtn').textContent = hintPending === at ? 'Hint…' : 'Hint';
+    $('hintBtn').textContent = hintPending === at || hintNext === boardKey(nextTurn()) ? 'Hint…' : 'Hint';
 
     // panel: settings
     const L = level();
@@ -747,7 +768,7 @@ document.addEventListener('keydown', e => {
         else if (key === 'escape' && (sel >= 0 || pre)) letGo();
         else togglePanel();
     }
-    else if (key === 'h') hint();
+    else if (key === 'h') { if (!e.repeat) hint(); } // held down, it would turn on and off
     else if (key === 'u') undo();
     else if (key === 'f') turnBoard();
     else if (key === 't' && !onlinePlayer()) { settings.aids.control = !settings.aids.control; saveSettings(); render(); }

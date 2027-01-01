@@ -119,6 +119,7 @@ const Online = (() => {
         if (!m.game.over) { O.overShown = false; $('over').hidden = true; }
         if (O.isHost) { keepGame(); hostWork(); }
         if (refused) say(`${nameAt(m.ai)} would rather play on.`); else render();
+        hintNow();
         playPremove();
     }
 
